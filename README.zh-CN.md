@@ -4,6 +4,12 @@
 
 把 PDF 教材里的图片整理到自己的参考图库里，用本地 AI 帮忙分析、分类和翻译；想练习的时候，还可以直接生成绘画任务、开计时器，慢慢养成稳定练习的习惯。
 
+![Python](https://img.shields.io/badge/Python-3.12%E2%80%933.14-3776AB?logo=python&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Windows--first-0078D6?logo=windows&logoColor=white)
+![Interface](https://img.shields.io/badge/Interface-RU%20%7C%20EN%20%7C%20中文-7952B3)
+![Storage](https://img.shields.io/badge/Storage-Local%20%7C%20SQLite-2E8B57)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
 [功能介绍](#功能一览) · [安装方法](#安装方法) · [AI-和-OCR-设置](#AI-和-OCR-设置) · [绘画练习](#绘画练习) · [常见问题](#常见问题)
 
 **语言：** [Русский](README.ru.md) · [English](README.md) · 简体中文
