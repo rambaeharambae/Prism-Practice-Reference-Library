@@ -32,6 +32,8 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 手动修改分类、标签和图片描述。
 - 保留参考图的来源信息，例如书名和页码，方便之后找回原文。
 
+<img width="1665" height="1299" alt="image" src="https://github.com/user-attachments/assets/35241798-97be-4eb2-b3cc-2896e6137bf2" />
+
 ### 🧠 AI 分析和学习笔记
 
 - 通过 LM Studio 和本地视觉模型分析图片。
@@ -40,6 +42,8 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 后台任务队列：查看进度和日志，也可以停止任务或继续未完成的处理。
 - 界面和任务日志支持中文、英文和俄文。
 
+<img width="991" height="1013" alt="image" src="https://github.com/user-attachments/assets/ee1bf19c-6132-4d0e-865b-b1f551465739" />
+
 ### 🌐 页面和卡片翻译
 
 - 翻译参考图卡片里的描述和笔记。
@@ -47,6 +51,8 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - PDF 有可选中文本时，优先提取原文；扫描页面可以使用额外安装的 OCR 引擎识别文字。
 - 将译文放回原页面对应位置，并导出为 PDF，方便在程序里阅读。
 - 支持并排查看原文和译文。
+
+<img width="1593" height="1166" alt="image" src="https://github.com/user-attachments/assets/44e68e7f-2ad9-4119-bc12-ca03b0f35d2d" />
 
 > 识别和翻译效果会受到模型、OCR 引擎、语言和原始页面清晰度影响。复杂背景、竖排文字或装饰性标注不一定能识别得很准确。
 
@@ -60,6 +66,9 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 日历、已完成练习记录和未来练习安排。
 - 可以一键生成未来 7 天的练习计划。
 - 在 Windows 上可以监测指定绘画软件的活动情况。
+
+<img width="729" height="997" alt="image" src="https://github.com/user-attachments/assets/8efe452d-84d8-48b3-a21f-acb206e2b29d" />
+<img width="1313" height="1138" alt="image" src="https://github.com/user-attachments/assets/65735a23-edd2-47ab-8462-52297f597b0c" />
 
 **关于绘画活动监测：** Prism Practice 会检查指定绘画软件是否正在运行、它的窗口是否位于最前面，以及最近是否有键盘或鼠标输入。这只是一个大致的活动指标，并不能识别你有没有真正画出笔触。程序不会截图、读取画布或文件内容，也不会记录键盘输入。
 
