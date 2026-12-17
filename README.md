@@ -87,8 +87,6 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 | Python | Python 3.12 recommended; the launcher also checks for 3.13 and 3.14 |
 | Architecture | Windows x64 recommended, especially for OCR |
 | Browser | Microsoft Edge or Google Chrome; otherwise the app opens in a regular browser tab |
-| Disk space | Depends on your library, PDF files, and OCR models |
-| Internet | Required to install Python packages and download models; normal local use does not require a cloud service |
 
 ### Windows — quick start
 
