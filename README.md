@@ -72,8 +72,8 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Generate a seven-day practice plan.
 - Monitor activity in a selected drawing application on Windows.
 
-<img width="1068" height="1177" alt="image" src="https://github.com/user-attachments/assets/5943c982-eea3-4c2e-b3d0-b4a8aa90ca12" />
-<img width="1221" height="998" alt="image" src="https://github.com/user-attachments/assets/9c891edd-df60-4016-8b35-fb4aa96a1109" />
+<img width="729" height="997" alt="image" src="https://github.com/user-attachments/assets/8efe452d-84d8-48b3-a21f-acb206e2b29d" />
+<img width="1313" height="1138" alt="image" src="https://github.com/user-attachments/assets/65735a23-edd2-47ab-8462-52297f597b0c" />
 
 
 **About activity monitoring:** Prism Practice checks whether the selected editor process is running, whether its window is in the foreground, and whether there has been recent system input. This is an approximate activity indicator, not brush-stroke detection. The app does not capture the screen, inspect the canvas or files, or record keystrokes.
