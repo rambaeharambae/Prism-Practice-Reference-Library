@@ -76,7 +76,6 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - SQLite database for the library and practice history.
 - Images, translations, PDFs, and notes stored in `library/`.
 - Generate an HTML report of the reference library.
-- Data remains on your computer, except for requests sent to the LM Studio server configured for AI operations.
 
 ## Installation
 
