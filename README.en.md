@@ -262,8 +262,6 @@ Issues, ideas, and pull requests are welcome. When reporting a bug, please inclu
 
 - **Logic development and testing:** Hara
 - **Development and code:** ChatGPT and Claude Code
-- **Contact:** [broochila@proton.me](mailto:broochila@proton.me)
-- **Website:** [github.com/rambaeharambae](https://github.com/rambaeharambae)
 
 ## License
 
@@ -275,6 +273,6 @@ The MIT License permits use, copying, modification, merging, publication, distri
 
 <div align="center">
 
-**Prism Practice** · Learn to see. Practice consistently. Develop your visual thinking.
+**Prism Practice** · I've vibecoded; now it's up to you to test it.
 
 </div>
