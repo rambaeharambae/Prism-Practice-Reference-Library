@@ -69,7 +69,7 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Generate a seven-day practice plan.
 - Monitor activity in a selected drawing application on Windows.
 
-**About activity monitoring:** Prism Practice checks whether the selected editor process is running, whether its window is in the foreground, and whether there has been recent system input. This is an approximate activity indicator, not brush-stroke detection. The app does not capture the screen, inspect the canvas or files, or record keystrokes. On Linux and macOS, the practice timer works but drawing-app monitoring is unavailable.
+**About activity monitoring:** Prism Practice checks whether the selected editor process is running, whether its window is in the foreground, and whether there has been recent system input. This is an approximate activity indicator, not brush-stroke detection. The app does not capture the screen, inspect the canvas or files, or record keystrokes.
 
 ### 🗂️ Local data and reports
 
