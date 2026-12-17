@@ -1,3 +1,5 @@
+<div align="center">
+  
 # Prism Practice
 
 ### 一个整理绘画参考图、也能安排日常练习的小工具
@@ -14,6 +16,7 @@
 
 **语言：** [Русский](README.ru.md) · [English](README.md) · 简体中文
 
+</div>
 ---
 
 ## Prism Practice 是什么？
