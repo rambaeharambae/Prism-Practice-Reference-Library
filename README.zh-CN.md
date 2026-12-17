@@ -12,7 +12,7 @@
 ![Storage](https://img.shields.io/badge/Storage-Local%20%7C%20SQLite-2E8B57)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-[功能介绍](#功能一览) · [安装方法](#安装方法) · [AI-和-OCR-设置](#AI-和-OCR-设置) · [绘画练习](#绘画练习) · [常见问题](#常见问题)
+[功能介绍](#功能一览) · [安装方法](#安装方法) · [AI-和-OCR-设置](#AI-和-OCR-设置) · [绘画练习](#%EF%B8%8F-绘画练习) · [常见问题](#常见问题)
 
 **语言：** [Русский](README.ru.md) · [English](README.md) · 简体中文
 
