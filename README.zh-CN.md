@@ -51,7 +51,10 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 按章节或主题生成学习笔记，包括重点、常见错误和自测问题。
 - 后台任务队列：查看进度和日志，也可以停止任务或继续未完成的处理。
 - 界面和任务日志支持中文、英文和俄文。
-
+- 
+<img width="811" height="486" alt="image" src="https://github.com/user-attachments/assets/452d4a27-2580-46dd-818c-0ba84f37b27a" />
+<img width="813" height="488" alt="image" src="https://github.com/user-attachments/assets/8cc6c121-8f22-48b9-a50b-5525d59f539a" />
+<img width="809" height="856" alt="image" src="https://github.com/user-attachments/assets/7af7ecfa-77d7-45ca-973d-c11c2f42db2b" />
 <img width="991" height="1013" alt="image" src="https://github.com/user-attachments/assets/ee1bf19c-6132-4d0e-865b-b1f551465739" />
 
 ### 🌐 页面和卡片翻译
