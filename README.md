@@ -15,7 +15,7 @@ Collect material from PDF books, organize visual references, explore them with a
 [Features](#features) · [Installation](#installation) · [AI-and-ocr-setup](#ai-and-ocr-setup) · [Drawing-practice](#drawing-practice) · [FAQ](#faq)
 
 **Language:** [Русский](README.ru.md) ·
-[English](README.en.md) ·
+[English](README.md) ·
 [简体中文](README.zh-CN.md)
 
 </div>
