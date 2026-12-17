@@ -51,6 +51,11 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Background task queue with progress, logs, cancellation, and resumable processing.
 - UI and task-log localization in **Russian, English, and Chinese**.
 
+<img width="991" height="1013" alt="image" src="https://github.com/user-attachments/assets/ee1bf19c-6132-4d0e-865b-b1f551465739" />
+<img width="470" height="473" alt="image" src="https://github.com/user-attachments/assets/19ed0f47-0fb9-4607-858e-ab5ed91ae0b9" />
+<img width="318" height="1169" alt="image" src="https://github.com/user-attachments/assets/7cb2ea3a-6daa-44bf-ba85-61846711da9d" />
+
+
 ### 🌐 Page and card translation
 
 - Translate reference-card descriptions and notes.
@@ -58,6 +63,9 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Extract selectable PDF text when available; use optional OCR engines for scanned pages.
 - Create translated pages with text placed over the original image, and export results to PDF for in-app reading.
 - Compare original and translated pages side by side.
+
+<img width="1593" height="1166" alt="image" src="https://github.com/user-attachments/assets/44e68e7f-2ad9-4119-bc12-ca03b0f35d2d" />
+
 
 > Recognition and translation quality depend on the selected model, OCR engine, language, and source-page quality. Complex backgrounds, vertical text, and unusual callouts may not be handled perfectly.
 
