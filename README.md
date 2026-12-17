@@ -245,16 +245,6 @@ No. On Windows, the tracker checks the selected process, foreground-window statu
 - Drawing-app activity monitoring is implemented for Windows; other operating systems provide the timer only.
 - PDF books, user references, OCR models, and AI model weights are not included in this repository.
 
-## Contributing
-
-Issues, ideas, and pull requests are welcome. When reporting a bug, please include:
-
-- Prism Practice version and operating system;
-- Python version, if the issue concerns startup or OCR;
-- steps to reproduce;
-- relevant log output (remove personal paths and other private information first);
-- OCR engine or LM Studio model details, when relevant.
-
 ## Credits
 
 - **Logic development and testing:** Hara
