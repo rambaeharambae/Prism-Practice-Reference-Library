@@ -54,7 +54,7 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - UI and task-log localization in **Russian, English, and Chinese**.
 
 <img width="811" height="486" alt="image" src="https://github.com/user-attachments/assets/452d4a27-2580-46dd-818c-0ba84f37b27a" />
-<img width="991" height="1013" alt="image" src="https://github.com/user-attachments/assets/ee1bf19c-6132-4d0e-865b-b1f551465739" />
+<img width="1301" height="1253" alt="image" src="https://github.com/user-attachments/assets/276785c2-9b14-42f3-865f-cfde94b2af7a" />
 
 ### 🌐 Page and card translation
 
