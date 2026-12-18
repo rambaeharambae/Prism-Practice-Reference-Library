@@ -267,25 +267,22 @@ No. On Windows, the tracker checks the selected process, foreground-window statu
 - **Logic development and testing:** Hara
 - **Development and code:** ChatGPT and Claude Code
 
-
-## 🤝 Contributing
+##  Contributing
 
 Contributions are welcome! Whether you want to report a bug, suggest a new feature, improve documentation, or contribute code — every bit of help is appreciated.
 
 There are several ways to contribute:
 
-- 🐛 **Report a bug** — Found something broken? [Open a Bug Report](https://github.com/rambaeharambae/Prism-Practice-Reference-Library/issues/new?template=bug_report.md).
-- 💡 **Suggest a feature** — Have an idea that could make Prism Practice better? [Submit a Feature Request](https://github.com/rambaeharambae/Prism-Practice-Reference-Library/issues/new?template=feature_request.md).
-- ❓ **Ask a question** — Need help with installation or something else? [Open a Question](https://github.com/rambaeharambae/Prism-Practice-Reference-Library/issues/new?template=question.md).
-- 🔧 **Contribute code** — Want to improve the project? Check out the [Contributing Guide](CONTRIBUTING.md) and submit a Pull Request.
+- **Report a bug** — Found something broken? [Open a Bug Report](https://github.com/rambaeharambae/Prism-Practice-Reference-Library/issues/new?template=bug_report.md).
+- **Suggest a feature** — Have an idea that could make Prism Practice better? [Submit a Feature Request](https://github.com/rambaeharambae/Prism-Practice-Reference-Library/issues/new?template=feature_request.md).
+- **Ask a question** — Need help with installation or something else? [Open a Question](https://github.com/rambaeharambae/Prism-Practice-Reference-Library/issues/new?template=question.md).
+- **Contribute code** — Want to improve the project? Check out the [Contributing Guide](CONTRIBUTING.md) and submit a Pull Request.
 
 Before opening a new issue, please check the existing ones to avoid duplicates.
 Please remove personal information, private file paths, API keys, and private document contents from logs and screenshots before sharing them.
-
 By contributing, you agree that your contributions may be distributed under the project's [MIT License](LICENSE).
 
 Thanks in advance, I'll try to keep up with the project on my own (exploiting free usage of Claude Code and ChatGPT) and provide new functionality over a time.
-
 
 ## License
 
