@@ -53,7 +53,7 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 界面和任务日志支持中文、英文和俄文。
 - 
 <img width="811" height="486" alt="image" src="https://github.com/user-attachments/assets/452d4a27-2580-46dd-818c-0ba84f37b27a" />
-<img width="991" height="1013" alt="image" src="https://github.com/user-attachments/assets/ee1bf19c-6132-4d0e-865b-b1f551465739" />
+<img width="1260" height="1235" alt="image" src="https://github.com/user-attachments/assets/a3fe90f1-76d0-41b1-b070-2ce9bbc6c6e7" />
 
 ### 🌐 页面和卡片翻译
 
