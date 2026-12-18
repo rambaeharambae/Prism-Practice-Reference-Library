@@ -25,19 +25,20 @@ from urllib.parse import parse_qs, unquote, urlparse
 from PIL import Image
 
 import jobs as jobs_mod
+import duplicate_jobs as duplicate_jobs_mod
 import langs
 import library_db as db
 import taxonomy as tx
 import practice as practice_mod
 from lmstudio_client import LMStudio, LMStudioError, LMStudioUnavailable
 
-VERSION = "1.2.3"
+VERSION = "1.3.0"
 DEFAULTS = {
     "lm_url": "http://localhost:1234/v1", "model": "", "embed_model": "", "workers": 2, "level": "medium",
     "text_lang": "ru", "ui_lang": "ru", "theme": "dark", "ocr": "auto", "ocr_lang": "en", "font": "",
     "thumb": 230, "layout": "masonry", "titles": True,
 }
-_FILE_DIRS = {"images", "pages", "translated", "translations", "notes", "thumbs"}
+_FILE_DIRS = {"images", "pages", "translated", "translations", "notes", "thumbs", "duplicate_archive"}
 _MIME = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8",
          ".svg": "image/svg+xml", ".json": "application/json; charset=utf-8", ".md": "text/markdown; charset=utf-8",
          ".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
@@ -70,8 +71,11 @@ class App:
             (self.lib / sub).mkdir(exist_ok=True)
         self.db_path = self.lib / "library.db"
         db.connect(self.db_path).close()                          # схема и миграция один раз при запуске
-        with sqlite3.connect(str(self.db_path), timeout=15) as _pc:
+        _pc = sqlite3.connect(str(self.db_path), timeout=15)
+        try:
             practice_mod.ensure_schema(_pc)
+        finally:
+            _pc.close()
         self.settings_path = self.lib / "settings.json"
         self.settings = dict(DEFAULTS)
         try:
@@ -83,6 +87,7 @@ class App:
             import import_book
             runner = import_book.run_argv
         self.jobs = jobs_mod.JobManager(runner)
+        self.duplicate_jobs = duplicate_jobs_mod.DuplicateScanManager(self.db_path, self.lib)
         self.practice_tracker = practice_mod.ActivityTracker(self.db_path)
         self.token = secrets.token_hex(16)
         self.port = 0
@@ -90,6 +95,11 @@ class App:
         self.pinged = False
         self.httpd: ThreadingHTTPServer | None = None
         self._thumb_lock = threading.Lock()
+
+    def close(self) -> None:
+        """Stop application-owned background workers when the local server exits."""
+        self.practice_tracker.stop()
+        self.duplicate_jobs.close()
 
     def practice_busy(self) -> bool:
         """Keep the local server alive while a timed drawing-practice session is active."""
@@ -656,6 +666,92 @@ class Handler(BaseHTTPRequestHandler):
                                "languages": langs.LANG_NAMES, "library": str(app.lib)})
         if head == "library" and method == "GET":
             return self._json(app.library())
+        if head == "duplicates":
+            import duplicate_search
+            if len(parts) >= 2 and parts[1] == "tasks":
+                if method == "POST" and len(parts) == 2:
+                    body = self._body()
+                    try:
+                        task = app.duplicate_jobs.submit(body.get("threshold", 8), body.get("book_id"))
+                    except duplicate_jobs_mod.DuplicateScanBusy as e:
+                        raise ApiError(str(e), 409)
+                    except ValueError as e:
+                        raise ApiError(str(e), 400)
+                    return self._json({"task": task}, 202)
+                if method == "GET" and len(parts) == 2:
+                    return self._json({"tasks": app.duplicate_jobs.list()})
+                if len(parts) == 3 and method == "GET":
+                    try:
+                        task = app.duplicate_jobs.get(int(parts[2]))
+                    except (TypeError, ValueError):
+                        raise ApiError("Некорректный ID задачи.", 400)
+                    if task is None:
+                        raise ApiError("Задача не найдена.", 404)
+                    return self._json({"task": task})
+                if len(parts) == 4 and method == "GET" and parts[3] == "results":
+                    try:
+                        result = app.duplicate_jobs.results(
+                            int(parts[2]), (q.get("offset") or ["0"])[0],
+                            (q.get("limit") or ["20"])[0],
+                        )
+                    except KeyError as e:
+                        raise ApiError(str(e), 404)
+                    except duplicate_jobs_mod.DuplicateScanNotReady as e:
+                        raise ApiError(str(e), 409)
+                    except ValueError as e:
+                        raise ApiError(str(e), 400)
+                    return self._json(result)
+                if len(parts) == 4 and method == "POST" and parts[3] == "cancel":
+                    try:
+                        ok = app.duplicate_jobs.cancel(int(parts[2]))
+                    except ValueError:
+                        raise ApiError("Некорректный ID задачи.", 400)
+                    if not ok:
+                        raise ApiError("Задача не найдена или уже завершена.", 409)
+                    return self._json({"ok": True})
+                if len(parts) == 4 and method == "POST" and parts[3] == "resume":
+                    try:
+                        task = app.duplicate_jobs.resume(int(parts[2]))
+                    except KeyError as e:
+                        raise ApiError(str(e), 404)
+                    except (ValueError, duplicate_jobs_mod.DuplicateScanBusy) as e:
+                        raise ApiError(str(e), 409)
+                    return self._json({"task": task}, 202)
+            if method == "GET" and len(parts) == 1:
+                conn = app.conn()
+                try:
+                    try:
+                        result = duplicate_search.find_groups(conn, app.lib,
+                            (q.get("threshold") or ["8"])[0], (q.get("book") or [""])[0])
+                    except ValueError as e:
+                        raise ApiError(str(e))
+                    return self._json(result)
+                finally:
+                    conn.close()
+            if method == "POST" and len(parts) == 2 and parts[1] == "preview":
+                conn = app.conn()
+                try:
+                    body = self._body()
+                    try:
+                        return self._json(duplicate_search.preview_merge(conn, app.lib,
+                            body.get("keeper_id"), body.get("duplicate_ids") or []))
+                    except ValueError as e:
+                        raise ApiError(str(e), 409)
+                finally:
+                    conn.close()
+            if method == "POST" and len(parts) == 2 and parts[1] == "merge":
+                if app.jobs.busy():
+                    raise ApiError("Дождитесь завершения текущей задачи перед объединением.", 409)
+                conn = app.conn()
+                try:
+                    body = self._body()
+                    try:
+                        return self._json(duplicate_search.merge_images(conn, app.lib,
+                            body.get("keeper_id"), body.get("duplicate_ids") or []))
+                    except ValueError as e:
+                        raise ApiError(str(e), 409)
+                finally:
+                    conn.close()
         if head == "settings":
             if method == "POST":
                 return self._json({"settings": app.save_settings(self._body())})

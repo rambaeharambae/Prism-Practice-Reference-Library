@@ -38,6 +38,7 @@ async function deleteImages(ids) {
 async function act(a, el, e) {
   const id = el.dataset.id != null ? +el.dataset.id : null;
   if (a.startsWith('practice-')) { const handled = await practiceAct(a, el, e); if (handled) return; }
+  if (a.startsWith('dup-')) { const handled = await duplicateAct(a, el); if (handled) return; }
   switch (a) {
     case 'f': {
       if (S.tab !== 'library' && !(S.tab === 'notes' && el.dataset.k === 'book')) S.tab = 'library';
@@ -188,7 +189,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const tg = e.target;
   if (tg.id === 'sort') { S.sort = tg.value; try { localStorage.setItem('dt_sort', S.sort); } catch (x) { /* ничего */ } if (S.tab === 'library') renderLibraryKeepSel(); return; }
-  if (tg.id === 'lang') { await saveCfg({ui_lang: tg.value}); renderAll(); return; }
+  if (tg.id === 'lang') { await saveCfg({ui_lang: tg.value}); renderAll(S.tab === 'duplicates'); return; }
   if (tg.id === 'pv_book') { S.pv.book = tg.value; S.pv.lang = ''; renderPagesView(); return; }
   if (tg.id === 'pv_lang') { S.pv.lang = tg.value; renderPagesView(); return; }
   if (tg.dataset && tg.dataset.edit) {

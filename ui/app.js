@@ -321,7 +321,7 @@ function renderSide() {
 
 /* ------------------------------------------------------------------ вкладки и чипы фильтров */
 function renderTabs() {
-  const tabs = [['library', 'image', t('tab_library')], ['notes', 'fileText', t('tab_notes')], ['pages', 'languages', t('tab_pages')], ['practice', 'timer', pt('tab')]];
+  const tabs = [['library', 'image', t('tab_library')], ['notes', 'fileText', t('tab_notes')], ['pages', 'languages', t('tab_pages')], ['practice', 'timer', pt('tab')], ['duplicates', 'copy', t('tab_duplicates')]];
   $('#tabs').innerHTML = tabs.map(([k, i, l]) => '<div class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-v="' + k + '">' + ic(i, 15) + '<span>' + esc(l) + '</span></div>').join('') +
     '<span class="grow"></span>' + (S.tab === 'library' ? '<span class="muted" style="padding-bottom:8px">' + esc(t('items_n', S.vis.length)) + '</span>' : '');
 }
@@ -355,10 +355,11 @@ function renderChips() {
 }
 
 /* ------------------------------------------------------------------ главная область */
-function renderMain() {
+function renderMain(reuseDuplicateState = false) {
   if (S.tab === 'notes') return renderNotesView();
   if (S.tab === 'pages') return renderPagesView();
   if (S.tab === 'practice') return renderPracticeView();
+  if (S.tab === 'duplicates') return renderDuplicates(reuseDuplicateState);
   renderLibrary();
 }
 function maybeMore() {
@@ -649,8 +650,12 @@ function applyTheme() {
   document.documentElement.lang = UL() === 'zh' ? 'zh-CN' : UL();
   document.title = 'Prism Practice';
 }
-function renderAll() {
-  applyTheme(); renderTop(); renderSide(); renderTabs(); renderChips(); renderMain(); renderInsp(); renderStatus();
+function renderAll(preserveViewScroll = false) {
+  applyTheme(); renderTop(); renderSide(); renderTabs(); renderChips();
+  // The Similar Images tab handles language changes incrementally and keeps its
+  // existing DOM mounted, matching the stable stateful rendering of other views.
+  renderMain(preserveViewScroll && S.tab === 'duplicates');
+  renderInsp(); renderStatus();
 }
 async function saveCfg(patch) {
   Object.assign(S.cfg, patch);

@@ -171,6 +171,7 @@ def main(argv: list[str] | None = None) -> int:
             httpd.server_close()
         except Exception:                                        # noqa: BLE001
             pass
+        app.close()
     return 0
 
 
