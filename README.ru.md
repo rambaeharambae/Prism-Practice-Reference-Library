@@ -43,7 +43,8 @@
 - Просмотр исходного контекста: книга, страница и связанные материалы.
 - Автоматически объединяй похожие изображения.
 
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/8ba348f5-ec22-4688-bf4a-15789336d3ea" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/f4ecfc06-6374-4889-b5c8-da73ca95b034" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/2c8d272d-32e5-4806-aa4f-0093baf0091c" />
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/47c2b24e-66a0-4a7d-9910-25fde91b8e21" />
 
 ### 🧠 Анализ и обучение
