@@ -44,7 +44,7 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 相似图片与智能合并。
 
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/8ba348f5-ec22-4688-bf4a-15789336d3ea" />
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/70dac47f-b52f-4d05-9451-7e2abb741a51" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/47c2b24e-66a0-4a7d-9910-25fde91b8e21" />
 
 ### 🧠 AI 分析和学习笔记
 
