@@ -56,7 +56,7 @@
 
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/d76c827e-6372-43d4-9208-fd1c20ebd41d" />
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/7d213a34-c90d-43be-b9a3-772caad2b356" />
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/17e26e31-789f-4339-89a6-ff67031d7152" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/b077dda2-cbd0-4b4b-b11b-2fbdc383685f" />
 
 ### 🌐 Перевод страниц и карточек
 
