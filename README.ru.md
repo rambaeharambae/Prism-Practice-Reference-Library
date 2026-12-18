@@ -42,7 +42,8 @@
 - Ручное исправление категорий и описаний.
 - Просмотр исходного контекста: книга, страница и связанные материалы.
 
-<img width="1665" height="1299" alt="image" src="https://github.com/user-attachments/assets/35241798-97be-4eb2-b3cc-2896e6137bf2" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/8ba348f5-ec22-4688-bf4a-15789336d3ea" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/70dac47f-b52f-4d05-9451-7e2abb741a51" />
 
 ### 🧠 Анализ и обучение
 
@@ -51,9 +52,11 @@
 - Создание конспектов по главам и темам с ключевыми идеями, типичными ошибками и вопросами для самопроверки.
 - Очередь фоновых задач с прогрессом, журналом, остановкой и возможностью продолжить обработку.
 - Локализация интерфейса и журналов на **русский, английский и китайский** языки.
-- 
-<img width="811" height="486" alt="image" src="https://github.com/user-attachments/assets/452d4a27-2580-46dd-818c-0ba84f37b27a" />
-<img width="1260" height="1235" alt="image" src="https://github.com/user-attachments/assets/48f38975-4e90-4012-8beb-f00c3e337ae9" />
+- Автоматически объединяй похожие изображения.
+
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/d76c827e-6372-43d4-9208-fd1c20ebd41d" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/7d213a34-c90d-43be-b9a3-772caad2b356" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/17e26e31-789f-4339-89a6-ff67031d7152" />
 
 ### 🌐 Перевод страниц и карточек
 
@@ -79,7 +82,7 @@
 - Мониторинг активности выбранного графического приложения в Windows.
 
 <img width="729" height="997" alt="image" src="https://github.com/user-attachments/assets/8efe452d-84d8-48b3-a21f-acb206e2b29d" />
-<img width="1313" height="1138" alt="image" src="https://github.com/user-attachments/assets/65735a23-edd2-47ab-8462-52297f597b0c" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/523a80bd-553f-4203-b90e-2a1b3a02a985" />
 
 **О мониторинге:** Prism Practice проверяет, запущен ли выбранный редактор, находится ли он на переднем плане и была ли недавняя системная активность. Это приблизительная метрика вовлечённости, а не распознавание мазков кисти. Приложение не считывает изображение экрана, холст, содержимое файлов или сами нажатия клавиш.
 
