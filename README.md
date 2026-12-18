@@ -26,8 +26,8 @@ English ·
 
 **Prism Practice** is a desktop application for artists, illustrators, and anyone learning visual art. It brings two workflows together:
 
-1. **Reference and learning-material management.** Import PDF books, extract illustrations, classify them by topic and subject, add tags and notes, and translate material.
-2. **Structured drawing practice.** Create exercises from selected topics or random references, draw in timed sessions, plan future exercises, and track your history.
+1. **Reference and learning-material management.** Import PDF books and extract illustrations, captions, text, and chapter structure. Classify material by topic and subject, add tags and notes, translate content, and create collections. With a local vision model connected through LM Studio, Prism Practice can analyze images: detect the subject, topics, technique, difficulty, and suitability as a reference; identify additional objects, emotions, keywords, and notes on what to pay attention to when drawing; analyze palette, color temperature, lightness, and chroma; and find similar or duplicate images. You can also correct automatic tagging manually.
+2. **Structured drawing practice.** Create exercises from selected topics or random references, draw in timed sessions, plan future exercises, organize practice with a timer and calendar, choose references, and track your history.
 
 Your library is stored locally. For AI-powered analysis and translation, Prism Practice can connect to a vision model through [LM Studio](https://lmstudio.ai/). No cloud AI API is required by default. Importing and manually organizing references also works without a connected model.
 
