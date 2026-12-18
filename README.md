@@ -67,7 +67,9 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Create translated pages with text placed over the original image, and export results to PDF for in-app reading.
 - Compare original and translated pages side by side.
 
-<img width="1593" height="1166" alt="image" src="https://github.com/user-attachments/assets/44e68e7f-2ad9-4119-bc12-ca03b0f35d2d" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/04438664-6239-4f79-a5ff-72c184817389" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/d2a83154-76d6-408d-9fd4-3c044689d970" />
+
 
 > Recognition and translation quality depend on the selected model, OCR engine, language, and source-page quality. Complex backgrounds, vertical text, and unusual callouts may not be handled perfectly.
 
