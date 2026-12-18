@@ -41,8 +41,10 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 搜索、筛选、排序，管理收藏和自定义标签。
 - 手动修改分类、标签和图片描述。
 - 保留参考图的来源信息，例如书名和页码，方便之后找回原文。
+- 相似图片与智能合并。
 
-<img width="1665" height="1299" alt="image" src="https://github.com/user-attachments/assets/35241798-97be-4eb2-b3cc-2896e6137bf2" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/8ba348f5-ec22-4688-bf4a-15789336d3ea" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/70dac47f-b52f-4d05-9451-7e2abb741a51" />
 
 ### 🧠 AI 分析和学习笔记
 
@@ -51,9 +53,10 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 按章节或主题生成学习笔记，包括重点、常见错误和自测问题。
 - 后台任务队列：查看进度和日志，也可以停止任务或继续未完成的处理。
 - 界面和任务日志支持中文、英文和俄文。
-- 
-<img width="811" height="486" alt="image" src="https://github.com/user-attachments/assets/452d4a27-2580-46dd-818c-0ba84f37b27a" />
-<img width="1260" height="1235" alt="image" src="https://github.com/user-attachments/assets/a3fe90f1-76d0-41b1-b070-2ce9bbc6c6e7" />
+  
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/d76c827e-6372-43d4-9208-fd1c20ebd41d" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/7d213a34-c90d-43be-b9a3-772caad2b356" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/17e26e31-789f-4339-89a6-ff67031d7152" />
 
 ### 🌐 页面和卡片翻译
 
@@ -79,7 +82,7 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 在 Windows 上可以监测指定绘画软件的活动情况。
 
 <img width="729" height="997" alt="image" src="https://github.com/user-attachments/assets/8efe452d-84d8-48b3-a21f-acb206e2b29d" />
-<img width="1313" height="1138" alt="image" src="https://github.com/user-attachments/assets/65735a23-edd2-47ab-8462-52297f597b0c" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/523a80bd-553f-4203-b90e-2a1b3a02a985" />
 
 **关于绘画活动监测：** Prism Practice 会检查指定绘画软件是否正在运行、它的窗口是否位于最前面，以及最近是否有键盘或鼠标输入。这只是一个大致的活动指标，并不能识别你有没有真正画出笔触。程序不会截图、读取画布或文件内容，也不会记录键盘输入。
 
