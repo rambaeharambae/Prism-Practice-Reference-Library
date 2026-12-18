@@ -27,6 +27,17 @@ function groupedNotes() {
 function noteLabel(n) {
   return n.kind === 'subject' ? lab.subject(n.key) : (n.kind === 'topic' ? lab.topic(n.key) : n.title);
 }
+
+
+function cleanNoteText(text) {
+  return String(text || '')
+    .replace(/\[p\.\s*\d+(?:\s*[,–-]\s*\d+)*\]/gi, '')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+
 function noteCardHtml(n, idx) {
   const seen = new Set(), seenPh = new Set();
   const key = n.kind === 'chapter' ? '' : n.key;
@@ -40,11 +51,49 @@ function noteCardHtml(n, idx) {
     fresh.forEach(r => { seen.add(r.id); if (r.ph) seenPh.add(r.ph); });
     return {had: rows.length > 0, ids: fresh.map(r => r.id), html: fresh.map(r => '<img loading="lazy" src="/thumb/' + r.id + '?s=240" data-act="note-img" data-id="' + r.id + '" data-n="' + idx + '" title="' + esc(t('page_n', r.page)) + '" alt="">').join('')};
   };
-  const pages = p => p && p.length ? ' <span class="muted">(' + esc(t('page_n_list', p.join(', '))) + ')</span>' : '';
+ const pages = p => p && p.length
+  ? '<span class="note-pages">' + ic('book-open', 12) + ' ' +
+    esc(t('page_n_list', [...new Set(p.map(Number))].sort((a,b) => a-b).join(', '))) +
+    '</span>'
+  : '';
   let h = '<div class="card" data-note="' + idx + '"><h3>' + esc(noteLabel(n)) + '</h3><div class="meta"><span>' + ic('book', 13) + ' ' + esc(n.bookTitle) + '</span><span class="pill" style="cursor:default;height:20px">' + esc(n.shownLang) + '</span></div>';
-  if (n.points.length) h += '<h4>' + esc(t('notes_points')) + '</h4><ul>' + n.points.map(p => { const th = thumbs(p.pages, 4); return '<li>' + esc(p.text) + pages(p.pages) + (th.html ? '<div class="thumbs">' + th.html + '</div>' : (th.had ? ' <span class="faint">· ' + esc(t('see_above')) + '</span>' : '')) + '</li>'; }).join('') + '</ul>';
-  if (n.mistakes.length) h += '<h4>' + esc(t('notes_mistakes')) + '</h4><ul>' + n.mistakes.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-  if (n.checklist.length) h += '<h4>' + esc(t('notes_check')) + '</h4><ul>' + n.checklist.map(x => '<li>☐ ' + esc(x) + '</li>').join('') + '</ul>';
+
+if (n.points.length) {
+  h += '<section class="note-section note-points">' +
+    '<h4>' + esc(t('notes_points')) + '</h4>' +
+    '<div class="note-point-list">' +
+    n.points.map(p => {
+      const th = thumbs(p.pages, 4);
+      return '<article class="note-point">' +
+        '<div class="note-point-text">' +
+          '<span class="note-point-marker"></span>' +
+          '<div>' +
+            '<div class="note-point-content">' + esc(cleanNoteText(p.text)) + '</div>' +
+            pages(p.pages) +
+          '</div>' +
+        '</div>' +
+        (th.html ? '<div class="thumbs">' + th.html + '</div>' : '') +
+        '</article>';
+    }).join('') +
+    '</div></section>';
+}
+
+if (n.mistakes.length) {
+  h += '<section class="note-section note-mistakes">' +
+    '<h4>' + esc(t('notes_mistakes')) + '</h4>' +
+    '<ul class="note-simple-list">' +
+    n.mistakes.map(x => '<li>' + esc(cleanNoteText(x)) + '</li>').join('') +
+    '</ul></section>';
+}
+
+if (n.checklist.length) {
+  h += '<section class="note-section note-checklist">' +
+    '<h4>' + esc(t('notes_check')) + '</h4>' +
+    '<ul class="note-check-list">' +
+    n.checklist.map(x => '<li><span class="note-check-icon">○</span>' +
+      esc(cleanNoteText(x)) + '</li>').join('') +
+    '</ul></section>';
+}
   const gal = thumbs(n.pages, 16);
   if (gal.html) h += '<h4>' + esc(t('notes_imgs')) + '</h4><div class="thumbs">' + gal.html + '</div>';
   h += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">';
@@ -61,13 +110,36 @@ function renderNotesView() {
     (list.length ? list.map(noteCardHtml).join('') :
       '<div class="empty"><div class="art">' + ic('fileText', 36) + '</div><h2>' + esc(t('notes_empty_t')) + '</h2><p>' + esc(t('notes_empty_d')) + '</p><button class="btn primary" data-act="notes-new">' + ic('sparkles', 15) + ' ' + esc(t('create_notes')) + '</button></div>') + '</div>';
 }
+
 function noteAsText(n) {
   const lines = ['# ' + noteLabel(n) + ' — ' + n.bookTitle, ''];
-  if (n.points.length) { lines.push(t('notes_points'), ...n.points.map(p => '- ' + p.text + (p.pages && p.pages.length ? ' (' + t('page_n_list', p.pages.join(', ')) + ')' : '')), ''); }
-  if (n.mistakes.length) lines.push(t('notes_mistakes'), ...n.mistakes.map(x => '- ' + x), '');
-  if (n.checklist.length) lines.push(t('notes_check'), ...n.checklist.map(x => '- [ ] ' + x), '');
+
+  if (n.points.length) {
+    lines.push(t('notes_points'));
+    n.points.forEach(p => {
+      const text = cleanNoteText(p.text);
+      const pages = p.pages && p.pages.length
+        ? ' — ' + t('page_n_list',
+            [...new Set(p.pages.map(Number))].sort((a,b) => a-b).join(', '))
+        : '';
+      lines.push('- ' + text + pages);
+    });
+    lines.push('');
+  }
+
+  if (n.mistakes.length) {
+    lines.push(t('notes_mistakes'));
+    lines.push(...n.mistakes.map(x => '- ' + cleanNoteText(x)), '');
+  }
+
+  if (n.checklist.length) {
+    lines.push(t('notes_check'));
+    lines.push(...n.checklist.map(x => '- [ ] ' + cleanNoteText(x)), '');
+  }
+
   return lines.join('\n');
 }
+
 async function noteAction(act, el) {
   const n = S.noteList && S.noteList[+el.dataset.n];
   if (act === 'note-img') {
