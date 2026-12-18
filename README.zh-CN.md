@@ -66,7 +66,8 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 将译文放回原页面对应位置，并导出为 PDF，方便在程序里阅读。
 - 支持并排查看原文和译文。
 
-<img width="1593" height="1166" alt="image" src="https://github.com/user-attachments/assets/44e68e7f-2ad9-4119-bc12-ca03b0f35d2d" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/04438664-6239-4f79-a5ff-72c184817389" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/d2a83154-76d6-408d-9fd4-3c044689d970" />
 
 > 识别和翻译效果会受到模型、OCR 引擎、语言和原始页面清晰度影响。复杂背景、竖排文字或装饰性标注不一定能识别得很准确。
 
