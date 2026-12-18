@@ -41,7 +41,7 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Search, filtering, sorting, collections, favorites, and custom tags.
 - Manually edit categories and descriptions.
 - Keep source context such as book and page information alongside references.
-- Similar images & smart merge.
+- Similar images detection & smart merge.
 
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/8ba348f5-ec22-4688-bf4a-15789336d3ea" />
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/70dac47f-b52f-4d05-9451-7e2abb741a51" />
