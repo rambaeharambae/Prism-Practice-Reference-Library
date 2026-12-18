@@ -41,8 +41,10 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Search, filtering, sorting, collections, favorites, and custom tags.
 - Manually edit categories and descriptions.
 - Keep source context such as book and page information alongside references.
+- Similar images & smart merge
 
-<img width="1665" height="1299" alt="image" src="https://github.com/user-attachments/assets/35241798-97be-4eb2-b3cc-2896e6137bf2" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/8ba348f5-ec22-4688-bf4a-15789336d3ea" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/70dac47f-b52f-4d05-9451-7e2abb741a51" />
 
 
 ### 🧠 Analysis and learning
@@ -53,8 +55,9 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Background task queue with progress, logs, cancellation, and resumable processing.
 - UI and task-log localization in **Russian, English, and Chinese**.
 
-<img width="811" height="486" alt="image" src="https://github.com/user-attachments/assets/452d4a27-2580-46dd-818c-0ba84f37b27a" />
-<img width="1260" height="1235" alt="image" src="https://github.com/user-attachments/assets/cb50e4fa-69bb-4763-94e8-0f1afef3da08" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/d76c827e-6372-43d4-9208-fd1c20ebd41d" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/7d213a34-c90d-43be-b9a3-772caad2b356" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/17e26e31-789f-4339-89a6-ff67031d7152" />
 
 
 ### 🌐 Page and card translation
@@ -66,7 +69,6 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Compare original and translated pages side by side.
 
 <img width="1593" height="1166" alt="image" src="https://github.com/user-attachments/assets/44e68e7f-2ad9-4119-bc12-ca03b0f35d2d" />
-
 
 > Recognition and translation quality depend on the selected model, OCR engine, language, and source-page quality. Complex backgrounds, vertical text, and unusual callouts may not be handled perfectly.
 
@@ -82,8 +84,7 @@ Your library is stored locally. For AI-powered analysis and translation, Prism P
 - Monitor activity in a selected drawing application on Windows.
 
 <img width="729" height="997" alt="image" src="https://github.com/user-attachments/assets/8efe452d-84d8-48b3-a21f-acb206e2b29d" />
-<img width="1313" height="1138" alt="image" src="https://github.com/user-attachments/assets/65735a23-edd2-47ab-8462-52297f597b0c" />
-
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/523a80bd-553f-4203-b90e-2a1b3a02a985" />
 
 **About activity monitoring:** Prism Practice checks whether the selected editor process is running, whether its window is in the foreground, and whether there has been recent system input. This is an approximate activity indicator, not brush-stroke detection. The app does not capture the screen, inspect the canvas or files, or record keystrokes.
 
