@@ -321,7 +321,7 @@ function renderSide() {
 
 /* ------------------------------------------------------------------ вкладки и чипы фильтров */
 function renderTabs() {
-  const tabs = [['library', 'image', t('tab_library')], ['notes', 'fileText', t('tab_notes')], ['pages', 'languages', t('tab_pages')], ['practice', 'timer', pt('tab')], ['duplicates', 'copy', t('tab_duplicates')]];
+  const tabs = [['library', 'image', t('tab_library')], ['notes', 'fileText', t('tab_notes')], ['pages', 'languages', t('tab_pages')], ['practice', 'timer', pt('tab')], ['duplicates', 'copy', t('tab_duplicates')], ['board', 'images', t('tab_board')]];
   $('#tabs').innerHTML = tabs.map(([k, i, l]) => '<div class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-v="' + k + '">' + ic(i, 15) + '<span>' + esc(l) + '</span></div>').join('') +
     '<span class="grow"></span>' + (S.tab === 'library' ? '<span class="muted" style="padding-bottom:8px">' + esc(t('items_n', S.vis.length)) + '</span>' : '');
 }
@@ -360,6 +360,8 @@ function renderMain(reuseDuplicateState = false) {
   if (S.tab === 'pages') return renderPagesView();
   if (S.tab === 'practice') return renderPracticeView();
   if (S.tab === 'duplicates') return renderDuplicates(reuseDuplicateState);
+  if (S.tab === 'board') { appEl().classList.add('rb-active'); if (!RB.loading) { RB.loading=true; rbLoadBoards().catch(e=>toast(e.message,'err')).finally(()=>RB.loading=false); } else rbRender(); return; }
+  appEl().classList.remove('rb-active');
   renderLibrary();
 }
 function maybeMore() {
@@ -405,7 +407,7 @@ function tileHtml(r) {
   if (needsReview(r)) bd.push('<span class="bdg warn" title="' + esc(t('needs_review')) + '">' + ic('alert', 11) + '</span>');
   if (r.rate) bd.push('<span class="bdg">★ ' + r.rate + '</span>');
   if (r.ex.length) bd.push('<span class="bdg emo">' + esc(lab.expr(r.ex[0])) + '</span>');
-  return '<div class="tile' + (sel ? ' sel' : '') + '" data-id="' + r.id + '"><div class="th" style="aspect-ratio:1/' + tileRatio(r).toFixed(3) + '">' +
+  return '<div class="tile' + (sel ? ' sel' : '') + '" data-id="' + r.id + '" draggable="true"><div class="th" style="aspect-ratio:1/' + tileRatio(r).toFixed(3) + '">' +
     '<img src="/thumb/' + r.id + '?s=' + size + '" loading="lazy" decoding="async" alt="">' +
     '<div class="chk">' + ic('check', 13) + '</div><button class="fav' + (r.fav ? ' on' : '') + '" data-act="fav" data-id="' + r.id + '">' + ic(r.fav ? 'heartFill' : 'heart', 15) + '</button>' +
     (bd.length ? '<div class="bd">' + bd.join('') + '</div>' : '') + '</div>' +

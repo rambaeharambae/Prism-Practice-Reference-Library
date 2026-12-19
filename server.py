@@ -18,6 +18,7 @@ import subprocess
 import sys
 import threading
 import time
+import reference_board as reference_board_mod
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -32,7 +33,7 @@ import taxonomy as tx
 import practice as practice_mod
 from lmstudio_client import LMStudio, LMStudioError, LMStudioUnavailable
 
-VERSION = "1.3.0"
+VERSION = "1.4.2"
 DEFAULTS = {
     "lm_url": "http://localhost:1234/v1", "model": "", "embed_model": "", "workers": 2, "level": "medium",
     "text_lang": "ru", "ui_lang": "ru", "theme": "dark", "ocr": "auto", "ocr_lang": "en", "font": "",
@@ -74,6 +75,7 @@ class App:
         _pc = sqlite3.connect(str(self.db_path), timeout=15)
         try:
             practice_mod.ensure_schema(_pc)
+            reference_board_mod.ensure_schema(_pc)
         finally:
             _pc.close()
         self.settings_path = self.lib / "settings.json"
@@ -116,6 +118,7 @@ class App:
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA busy_timeout=15000")
         practice_mod.ensure_schema(c)
+        reference_board_mod.ensure_schema(c)
         return c
 
     # ------------------------------------------------------------ настройки
@@ -666,6 +669,60 @@ class Handler(BaseHTTPRequestHandler):
                                "languages": langs.LANG_NAMES, "library": str(app.lib)})
         if head == "library" and method == "GET":
             return self._json(app.library())
+        if head == "boards":
+            conn = app.conn()
+            try:
+                if method == "GET" and len(parts) == 1:
+                    return self._json({"boards": reference_board_mod.list_boards(conn)})
+                if method == "POST" and len(parts) == 1:
+                    try:
+                        bid = reference_board_mod.create_board(conn, self._body().get("name"))
+                    except ValueError as e:
+                        raise ApiError(str(e))
+                    return self._json(reference_board_mod.board_data(conn, bid))
+                if len(parts) >= 2:
+                    try: bid = int(parts[1])
+                    except ValueError: raise ApiError("Некорректный ID доски.")
+                    if len(parts) == 2 and method == "GET":
+                        try: return self._json(reference_board_mod.board_data(conn, bid))
+                        except KeyError as e: raise ApiError(str(e), 404)
+                    if len(parts) == 2 and method == "POST":
+                        try:
+                            reference_board_mod.update_board(conn, bid, self._body())
+                            return self._json(reference_board_mod.board_data(conn, bid))
+                        except (KeyError, ValueError) as e: raise ApiError(str(e), 404 if isinstance(e, KeyError) else 400)
+                    if len(parts) == 2 and method == "DELETE":
+                        try: reference_board_mod.delete_board(conn, bid)
+                        except KeyError as e: raise ApiError(str(e), 404)
+                        return self._json({"ok": True})
+                    if len(parts) == 3 and parts[2] == "restore" and method == "POST":
+                        try:
+                            restored_id = reference_board_mod.restore_item(conn, bid, self._body().get("item") or {})
+                            return self._json({"item_id": restored_id, **reference_board_mod.board_data(conn, bid)})
+                        except (KeyError, ValueError) as e: raise ApiError(str(e), 404 if isinstance(e,KeyError) else 400)
+                    if len(parts) == 3 and parts[2] == "items" and method == "POST":
+                        body = self._body()
+                        try:
+                            if body.get("note"):
+                                iid = reference_board_mod.add_note(conn, bid, body.get("x",0), body.get("y",0), body.get("note_text",""))
+                                return self._json({"item_id": iid, **reference_board_mod.board_data(conn,bid)})
+                            added = reference_board_mod.add_items(conn, bid, body.get("image_ids") or [])
+                            return self._json({"added": added, **reference_board_mod.board_data(conn,bid)})
+                        except (KeyError, ValueError) as e: raise ApiError(str(e), 404 if isinstance(e,KeyError) else 400)
+                    if len(parts) == 4 and parts[2] == "items":
+                        try: item_id = int(parts[3])
+                        except ValueError: raise ApiError("Некорректный ID элемента.")
+                        if method == "POST":
+                            try:
+                                reference_board_mod.update_item(conn,bid,item_id,self._body())
+                                return self._json(reference_board_mod.board_data(conn,bid))
+                            except (KeyError,ValueError) as e: raise ApiError(str(e),404 if isinstance(e,KeyError) else 400)
+                        if method == "DELETE":
+                            try: reference_board_mod.delete_item(conn,bid,item_id)
+                            except KeyError as e: raise ApiError(str(e),404)
+                            return self._json({"ok":True})
+            finally:
+                conn.close()   
         if head == "duplicates":
             import duplicate_search
             if len(parts) >= 2 and parts[1] == "tasks":

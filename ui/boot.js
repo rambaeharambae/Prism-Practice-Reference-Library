@@ -3,6 +3,7 @@
 
 const selIds = () => [...S.sel];
 const appEl = () => document.getElementById('app');
+const isReferenceBoardDrag = e => Array.from(e.dataTransfer?.types || []).includes(RB_DRAG_TYPE);
 
 async function refreshLm() {
   try { S.lm = await api('lm'); } catch (e) { S.lm = {ok: false, error: e.message, models: []}; }
@@ -56,7 +57,7 @@ async function act(a, el, e) {
     case 'col-new': e.stopPropagation(); openCollectionDialog(); return;
     case 'book-menu': { e.stopPropagation(); const r = el.getBoundingClientRect(); bookMenu(id, r.right - 4, r.bottom + 4); return; }
     case 'col-menu': { e.stopPropagation(); const r = el.getBoundingClientRect(); collectionMenu(id, r.right - 4, r.bottom + 4); return; }
-    case 'tab': S.tab = el.dataset.v; if (S.tab === 'practice') await loadPractice(); renderTabs(); renderMain(); renderChips(); return;
+    case 'tab': S.tab = el.dataset.v; if (S.tab === 'practice') await loadPractice(); if (S.tab === 'board') { appEl().classList.add('rb-active'); RB.loading=true; try { await rbLoadBoards(); } finally { RB.loading=false; } } else appEl().classList.remove('rb-active'); renderTabs(); if (S.tab !== 'board') renderMain(); renderChips(); return;
     case 'fav': e.stopPropagation(); toggleFav(id); return;
     case 'rate': {
       const ids = selIds(), v = +el.dataset.v;
@@ -93,7 +94,7 @@ async function act(a, el, e) {
     case 'side-toggle': appEl().classList.toggle('side-open'); return;
     case 'q-clear': S.f.q = ''; afterFilter(); $('#q').focus(); return;
     case 'layout': { const l = S.cfg.layout === 'grid' ? 'masonry' : 'grid'; await saveCfg({layout: l}); renderTop(); if (S.tab === 'library') renderLibraryKeepSel(); return; }
-    case 'theme': { await saveCfg({theme: S.cfg.theme === 'light' ? 'dark' : 'light'}); applyTheme(); renderTop(); return; }
+    case 'theme': { await saveCfg({theme: S.cfg.theme === 'light' ? 'dark' : 'light'}); applyTheme(); renderTop(); if (S.tab === 'board') rbRender(); return; }
     case 'settings': e.preventDefault(); openSettings(); return;
     case 'tasks': if (S.drawerOpen) closeDrawer(); else { await refreshJobs(true); openDrawer(); } return;
     case 'tasks-close': closeDrawer(); return;
@@ -168,6 +169,7 @@ document.addEventListener('contextmenu', e => {
     {sep: true},
     {label: rows.every(r => r.usable) ? t('mark_unusable') : t('mark_usable'), icon: 'check', fn: () => editRows(selIds(), {usable: !rows.every(r => r.usable)})});
   if (n === 1) items.push({label: t('reveal'), icon: 'external', fn: () => post('reveal', {what: 'file', path: rows[0].file})});
+  items.push({sep: true}, {label: t('rb_add_to_board_context'), icon: 'images', fn: async () => { if (!RB.boards.length) await rbLoadBoards(); S.tab='board'; appEl().classList.add('rb-active'); renderTabs(); renderChips(); await rbLoadBoards(); await rbAddImages(selIds()); }});
   items.push({sep: true}, {label: n === 1 ? t('delete_image') : t('delete_images'), icon: 'trash', danger: true, fn: () => deleteImages(selIds())});
   showMenu(e.clientX, e.clientY, items);
 });
@@ -275,11 +277,14 @@ document.addEventListener('dblclick', e => { if (S.vmode === 'image' && e.target
 
 /* ------------------------------------------------------------------ перетаскивание PDF в окно */
 let _dragDepth = 0;
-const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+// Internal library-reference drags may also expose a Files payload in some Chromium builds.
+// They must never activate the PDF-import veil or reach the PDF importer.
+const hasFiles = e => !!e.dataTransfer && !isReferenceBoardDrag(e) && Array.from(e.dataTransfer.types || []).includes('Files');
 window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); _dragDepth++; $('#dropveil-t').textContent = t('drop_to_import'); $('#dropveil-s').textContent = t('drop_to_import_s'); $('#dropveil').classList.add('on'); });
 window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
 window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; _dragDepth = Math.max(0, _dragDepth - 1); if (!_dragDepth) $('#dropveil').classList.remove('on'); });
 window.addEventListener('drop', e => {
+  if (isReferenceBoardDrag(e)) return; // consumed by Reference Board's document-level drop handler
   if (!hasFiles(e)) return;
   e.preventDefault(); _dragDepth = 0; $('#dropveil').classList.remove('on');
   const f = Array.from(e.dataTransfer.files).find(x => /\.pdf$/i.test(x.name));

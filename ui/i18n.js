@@ -2,7 +2,7 @@
 /* Тексты интерфейса: русский, английский, китайский. Названия категорий (теги) берутся из таксономии:
    в русском — по-русски, в английском — по-английски, в китайском — по-китайски. */
 const I18N = {
-ru: {
+ru: {tab_board:'Доска референсов',
 add_tag:'Добавить тег…', add_tag_bulk:'Тег для всех выбранных…', advanced:'Дополнительно', all_books:'Все книги', all_items:'Все изображения',
 an_all_domains:'Все области', an_below:'Только неуверенные (ниже)', an_below_hint:'Например 0.5: перепроверить только картинки, где уверенность ниже 0.5.',
 an_domain:'Ограничить областью', an_hint:'Новые картинки размечаются всегда. Остальное — по желанию. Исправленное вручную модель не трогает.',
@@ -83,7 +83,7 @@ note_delete:'Удалить конспект', note_delete_q:'Удалить к�
 ocr_recheck:'Проверить OCR сейчас', ocr_checking:'Проверка OCR…', about:'О программе', about_developer:'Разработчик логики и тестировщик', about_development:'Разработка и код', about_contact:'Контакт', about_website:'Сайт', about_description:'Описание', about_license:'Лицензия', python_executable:'Интерпретатор Python', about_edit_hint:'.', version:'Версия',
 welcome_title:'Добро пожаловать в Prism Practice', what_to_do:'Что сделать', workers:'Параллельных запросов', workers_hint:'2–4 ускоряют работу, если в LM Studio включены параллельные предсказания.',
 },
-en: {
+en: {tab_board:'Reference Board',
 add_tag:'Add a tag…', add_tag_bulk:'Tag for all selected…', advanced:'Advanced', all_books:'All books', all_items:'All images',
 an_all_domains:'All domains', an_below:'Only uncertain (below)', an_below_hint:'E.g. 0.5: re-check only images with confidence below 0.5.',
 an_domain:'Limit to a domain', an_hint:'New images are always analyzed. Options below are optional. Manually corrected items are never overwritten.',
@@ -164,7 +164,7 @@ note_delete:'Delete note', note_delete_q:'Delete the note “{0}” for “{1}�
 ocr_recheck:'Recheck OCR now', ocr_checking:'Checking OCR…', about:'About', about_developer:'Logic developer and tester', about_development:'Development and code', about_contact:'Contact', about_website:'Website', about_description:'Description', about_license:'License', python_executable:'Python interpreter', about_edit_hint:'Edit these details manually in about.py in the Prism Practice folder. Fill in the ABOUT values: developer, development, contact, website, description and license.', version:'Version',
 welcome_title:'Welcome to Prism Practice', what_to_do:'What to do', workers:'Parallel requests', workers_hint:'2–4 speeds things up if parallel predictions are enabled in LM Studio.',
 },
-zh: {
+zh: {tab_board:'参考图板',
 add_tag:'添加标签…', add_tag_bulk:'为所选项添加标签…', advanced:'高级选项', all_books:'全部书籍', all_items:'全部图片',
 an_all_domains:'全部领域', an_below:'仅低置信度（低于）', an_below_hint:'例如 0.5：只重新检查置信度低于 0.5 的图片。',
 an_domain:'限定领域', an_hint:'新图片总会被分析，其余选项可选。手动修正过的内容不会被覆盖。',
@@ -285,3 +285,63 @@ Object.assign(I18N.zh, {
  dup_queuing:'正在加入后台搜索队列…', dup_select_member_error:'请至少选择一张重复图片。', dup_preview_title:'合并预览', dup_keeper_remains:'将保留图片', dup_will_merge:'将合并内容', dup_tags:'标签与分类', dup_collections:'收藏集关联', dup_user_notes:'用户备注', dup_translations:'翻译', dup_metadata_fields:'需要填充的原图空字段', dup_fields_to_fill:'将填充的字段', dup_confirm_merge:'确认智能合并', dup_preview_first:'请先检查合并预览。', dup_merge_title:'智能合并', dup_merge_confirm_text:'原图将保留在资料库中。重复图片文件及完整记录将存入 duplicate_archive。是否继续？', dup_merge_confirm_button:'合并', dup_merge_done_hint:'合并完成。请重新搜索以刷新列表。', dup_merged_toast:'已合并图片：{0}。归档位置：duplicate_archive'
 });
 
+
+/* Reference Board UI strings (kept separate from the main library vocabulary). */
+Object.assign(I18N.ru, {
+ rb_default_board:'Моя доска', rb_new_board:'Новая доска', rb_board:'Доска', rb_add_to_board_context:'Добавить на доску референсов', rb_add_library:'Из библиотеки', rb_add_selected_title:'Добавить выделенные из библиотеки', rb_note:'Заметка', rb_arrange:'Упорядочить', rb_theme_title:'Светлая / тёмная тема', rb_full_mode:'Полный режим', rb_minimal_mode:'Минимальный режим', rb_show_toolbar:'Показать панель', rb_hint_canvas:'Колесо — масштаб · Средняя кнопка / Space + перетаскивание — перемещение холста', rb_hint_empty:'Перетащите сюда изображения из библиотеки или нажмите «Из библиотеки»', rb_fit:'Подогнать', rb_status_items:'{0} элементов · Изображения связаны с библиотекой, файлы не копируются', rb_note_label:'Заметка', rb_remove_board:'Убрать с доски', rb_image_fallback:'Изображение #{0}', rb_add_toast:'Добавлено на доску: {0}', rb_select_first:'Сначала выделите изображения в библиотеке', rb_new_board_prompt:'Название новой доски', rb_new_note:'Новая заметка', rb_note_prompt:'Текст заметки', rb_drop_title:'Перенести на доску', rb_drop_hint:'Отпустите выделенные референсы', rb_drop_empty:'Не выбраны изображения', rb_board_name_required:'Укажите название доски.'
+});
+Object.assign(I18N.en, {
+ rb_default_board:'My board', rb_new_board:'New board', rb_board:'Board', rb_add_to_board_context:'Add to Reference Board', rb_add_library:'From library', rb_add_selected_title:'Add selected images from the library', rb_note:'Note', rb_arrange:'Arrange', rb_theme_title:'Light / dark theme', rb_full_mode:'Full mode', rb_minimal_mode:'Minimal mode', rb_show_toolbar:'Show toolbar', rb_hint_canvas:'Scroll to zoom · Middle mouse / Space + drag to pan the canvas', rb_hint_empty:'Drag images here from the library or click “From library”', rb_fit:'Fit', rb_status_items:'{0} items · Images are linked to the library; files are not copied', rb_note_label:'Note', rb_remove_board:'Remove from board', rb_image_fallback:'Image #{0}', rb_add_toast:'Added to board: {0}', rb_select_first:'Select images in the library first', rb_new_board_prompt:'New board name', rb_new_note:'New note', rb_note_prompt:'Note text', rb_drop_title:'Add to reference board', rb_drop_hint:'Release to add selected references', rb_drop_empty:'No images selected', rb_board_name_required:'Enter a board name.'
+});
+Object.assign(I18N.zh, {
+ rb_default_board:'我的画板', rb_new_board:'新建画板', rb_board:'画板', rb_add_to_board_context:'添加到参考图板', rb_add_library:'从资料库添加', rb_add_selected_title:'从资料库添加所选图片', rb_note:'备注', rb_arrange:'整理布局', rb_theme_title:'浅色 / 深色主题', rb_full_mode:'完整模式', rb_minimal_mode:'极简模式', rb_show_toolbar:'显示工具栏', rb_hint_canvas:'滚轮缩放 · 鼠标中键 / 按住 Space 拖动以平移画布', rb_hint_empty:'将资料库中的图片拖到这里，或点击“从资料库添加”', rb_fit:'适应画布', rb_status_items:'{0} 个项目 · 图片链接到资料库，不会复制文件', rb_note_label:'备注', rb_remove_board:'从画板移除', rb_image_fallback:'图片 #{0}', rb_add_toast:'已添加到画板：{0}', rb_select_first:'请先在资料库中选择图片', rb_new_board_prompt:'新画板名称', rb_new_note:'新备注', rb_note_prompt:'备注内容', rb_drop_title:'添加到参考画板', rb_drop_hint:'松开鼠标以添加所选参考图', rb_drop_empty:'未选择图片', rb_board_name_required:'请输入画板名称。'
+});
+Object.assign(I18N.ru, {rb_brand:'Доска референсов'});
+Object.assign(I18N.en, {rb_brand:'Reference Board'});
+Object.assign(I18N.zh, {rb_brand:'参考板'});
+
+/* Reference Board interaction and accessibility copy. */
+Object.assign(I18N.ru, {
+ rb_choose_board:'Выбрать доску', rb_fit_title:'Показать все элементы на холсте', rb_canvas_label:'Холст доски референсов', rb_zoom_in:'Увеличить', rb_zoom_out:'Уменьшить',
+ rb_saved:'Сохранено', rb_saving:'Сохранение…', rb_save_error:'Ошибка сохранения', rb_delete_note:'Удалить заметку', rb_note_placeholder:'Напишите заметку…', rb_page:'стр. {0}', rb_shortcuts:'Ctrl+A — выбрать всё · Ctrl+0 — вписать в холст · Space + перетаскивание — панорама · [ / ] — размер'
+});
+Object.assign(I18N.en, {
+ rb_choose_board:'Choose board', rb_fit_title:'Fit all items in the canvas', rb_canvas_label:'Reference board canvas', rb_zoom_in:'Zoom in', rb_zoom_out:'Zoom out',
+ rb_saved:'Saved', rb_saving:'Saving…', rb_save_error:'Save failed', rb_delete_note:'Delete note', rb_note_placeholder:'Write a note…', rb_page:'p. {0}', rb_shortcuts:'Ctrl+A — select all · Ctrl+0 — fit canvas · Space + drag — pan · [ / ] — resize'
+});
+Object.assign(I18N.zh, {
+ rb_choose_board:'选择画板', rb_fit_title:'在画布中显示所有项目', rb_canvas_label:'参考画板画布', rb_zoom_in:'放大', rb_zoom_out:'缩小',
+ rb_saved:'已保存', rb_saving:'正在保存…', rb_save_error:'保存失败', rb_delete_note:'删除备注', rb_note_placeholder:'写点备注…', rb_page:'第 {0} 页', rb_shortcuts:'Ctrl+A — 全选 · Ctrl+0 — 适应画布 · Space + 拖动 — 平移 · [ / ] — 调整大小'
+});
+
+/* Reference Board: board management, image transforms, and resizing. */
+Object.assign(I18N.ru, {
+ rb_delete_board:'Удалить доску', rb_delete_board_confirm:'Удалить доску «{0}» и все её элементы? Исходные изображения останутся в библиотеке.',
+ rb_resize:'Изменить размер изображения', rb_context_mirror:'Отразить по горизонтали', rb_context_grayscale:'Чёрно-белое изображение',
+ rb_context_original_size:'Оригинальное разрешение', rb_context_fit_image:'Вернуть размер на доске'
+});
+Object.assign(I18N.en, {
+ rb_delete_board:'Delete board', rb_delete_board_confirm:'Delete “{0}” and all its board items? Original images will remain in the library.',
+ rb_resize:'Resize image', rb_context_mirror:'Mirror horizontally', rb_context_grayscale:'Black and white',
+ rb_context_original_size:'Original resolution', rb_context_fit_image:'Use board size'
+});
+Object.assign(I18N.zh, {
+ rb_delete_board:'删除画板', rb_delete_board_confirm:'删除“{0}”及其所有画板项目？原始图片仍会保留在资料库中。',
+ rb_resize:'调整图片大小', rb_context_mirror:'水平镜像', rb_context_grayscale:'黑白图像',
+ rb_context_original_size:'原始分辨率', rb_context_fit_image:'恢复画板大小'
+});
+
+Object.assign(I18N.ru, {
+ rb_context_note:'Новая заметка', rb_context_fit:'Показать всё', rb_context_front:'На передний план', rb_context_back:'На задний план', rb_context_larger:'Увеличить', rb_context_smaller:'Уменьшить', rb_context_delete:'Удалить выбранное'
+});
+Object.assign(I18N.en, {
+ rb_context_note:'New note', rb_context_fit:'Fit all', rb_context_front:'Bring to front', rb_context_back:'Send to back', rb_context_larger:'Make larger', rb_context_smaller:'Make smaller', rb_context_delete:'Delete selected'
+});
+Object.assign(I18N.zh, {
+ rb_context_note:'新建备注', rb_context_fit:'显示全部', rb_context_front:'置于顶层', rb_context_back:'置于底层', rb_context_larger:'放大', rb_context_smaller:'缩小', rb_context_delete:'删除所选项目'
+});
+
+
+Object.assign(I18N.ru, { rb_removed:'Элемент удалён · Ctrl+Z — отменить', rb_undo_shortcut:'Ctrl+Z — отменить', rb_undo:'Вернуть', rb_restored:'Элемент возвращён', rb_undo_board_mismatch:'Переключитесь на исходную доску, чтобы восстановить элемент.' });
+Object.assign(I18N.en, { rb_removed:'Item removed · Ctrl+Z to undo', rb_undo_shortcut:'Ctrl+Z to undo', rb_undo:'Undo', rb_restored:'Item restored', rb_undo_board_mismatch:'Switch to the original board to restore this item.' });
+Object.assign(I18N.zh, { rb_removed:'项目已删除 · 按 Ctrl+Z 撤销', rb_undo_shortcut:'按 Ctrl+Z 撤销', rb_undo:'撤销', rb_restored:'项目已恢复', rb_undo_board_mismatch:'请切换回原画板以恢复此项目。' });
