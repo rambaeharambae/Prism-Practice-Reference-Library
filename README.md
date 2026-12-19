@@ -41,10 +41,11 @@ Your library stays local. AI analysis and translation work through a vision mode
 - Search, filtering, sorting, collections, favorites, and custom tags.
 - Manually edit categories and descriptions.
 - Keep source context such as book and page information alongside references.
+- Reference board for a visual workspace to collect, arrange, and study references.
 - Similar images detection & smart merge.
 
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/f4ecfc06-6374-4889-b5c8-da73ca95b034" />
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/2c8d272d-32e5-4806-aa4f-0093baf0091c" />
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/c4e10349-ad3f-49fc-a7c1-c074f24ad884" />
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/47c2b24e-66a0-4a7d-9910-25fde91b8e21" />
 
 ### 🧠 Analysis and learning
