@@ -26,12 +26,10 @@ English ·
 
 **Prism Practice** is a desktop application for artists, illustrators, and anyone learning visual art. It brings two workflows together:
 
-1. **Reference and learning-material management.** Import PDF books and extract illustrations, captions, text, and chapter structure.
-   Classify material by topic and subject, add tags and notes, translate content, and create collections.
-   With a local vision model connected through LM Studio, Prism Practice can analyze images: detect the subject, topics, technique, difficulty, and suitability as a reference; identify additional objects, emotions, keywords, and notes on what to pay attention to when drawing; analyze palette, color temperature, lightness, and chroma; and find similar or duplicate images.
-3. **Structured drawing practice.** Create exercises from selected topics or random references, draw in timed sessions, plan future exercises, organize practice with a timer and calendar, and track your history.
+1. **Keeps your references and study material in order.** Import PDF books and pull out illustrations, captions, text, and chapters. Sort by topic, add tags and notes, translate, and make collections. Connect a local vision model via LM Studio and it can analyze images: subject, topics, technique, difficulty, whether it’s good as a reference, extra objects, emotions, keywords, drawing tips, palette, color temperature, lightness, chroma, and similar/duplicate images.
+2. **Helps you actually practice.** Make exercises from chosen topics or random references, draw in timed sessions, plan future practice, use a timer and calendar, and track your history.
 
-Your library is stored locally. For AI-powered analysis and translation, Prism Practice can connect to a vision model through [LM Studio](https://lmstudio.ai/). No cloud AI API is required by default. Importing and manually organizing references also works without a connected model.
+Your library stays local. AI analysis and translation work through a vision model in [LM Studio](https://lmstudio.ai/). No cloud AI API needed by default. You can also import and organize references manually without a model.
 
 ## Features
 
