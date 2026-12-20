@@ -34,7 +34,7 @@ import practice as practice_mod
 import update_checker
 from lmstudio_client import LMStudio, LMStudioError, LMStudioUnavailable
 
-VERSION = "1.4.2"
+VERSION = "1.4.3"
 DEFAULTS = {
     "lm_url": "http://localhost:1234/v1", "model": "", "embed_model": "", "workers": 2, "level": "medium",
     "text_lang": "ru", "ui_lang": "ru", "theme": "dark", "ocr": "auto", "ocr_lang": "en", "font": "",
