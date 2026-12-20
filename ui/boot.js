@@ -329,7 +329,7 @@ async function tick() {
     await loadPractice();
     renderAll();
     refreshLm(); refreshJobs(true);
-    // Best-effort background check; never delay the first render or surface network errors.
+    // Run the automatic update check in the background without delaying the UI.
     checkForUpdates(false);
     setInterval(tick, 1000);
   } catch (e) {

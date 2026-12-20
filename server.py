@@ -34,7 +34,7 @@ import practice as practice_mod
 import update_checker
 from lmstudio_client import LMStudio, LMStudioError, LMStudioUnavailable
 
-VERSION = "1.4.3"
+VERSION = "1.4.2"
 DEFAULTS = {
     "lm_url": "http://localhost:1234/v1", "model": "", "embed_model": "", "workers": 2, "level": "medium",
     "text_lang": "ru", "ui_lang": "ru", "theme": "dark", "ocr": "auto", "ocr_lang": "en", "font": "",
@@ -820,10 +820,11 @@ class Handler(BaseHTTPRequestHandler):
             last = int(self.app.settings.get("update_last_check") or 0)
             if not force and last and now - last < 86400:
                 return self._json({"skipped": True, "reason": "daily_limit"})
-            # Record the attempt even when GitHub is unavailable, avoiding repeated startup requests.
-            self.app.save_settings({"update_last_check": now})
             try:
                 result = update_checker.check_for_update(VERSION)
+                # Store only successful checks. A temporary network/API failure must not
+                # block the next startup check for 24 hours.
+                self.app.save_settings({"update_last_check": int(time.time())})
                 return self._json({"checked": True, **result})
             except Exception:  # Network/API failures must never interfere with normal application use.
                 return self._json({"checked": False, "available": False})
