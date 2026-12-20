@@ -329,6 +329,8 @@ async function tick() {
     await loadPractice();
     renderAll();
     refreshLm(); refreshJobs(true);
+    // Best-effort background check; never delay the first render or surface network errors.
+    checkForUpdates(false);
     setInterval(tick, 1000);
   } catch (e) {
     document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;font:15px system-ui;color:#999;text-align:center;padding:20px"><div><h2 style="color:#ddd">Prism Practice</h2><p>' + esc(e.message || e) + '</p><p>Закройте окно и запустите программу заново (PrismPractice.bat).</p></div></div>';

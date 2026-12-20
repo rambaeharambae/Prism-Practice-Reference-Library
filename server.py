@@ -31,13 +31,15 @@ import langs
 import library_db as db
 import taxonomy as tx
 import practice as practice_mod
+import update_checker
 from lmstudio_client import LMStudio, LMStudioError, LMStudioUnavailable
 
-VERSION = "1.4.2"
+VERSION = "1.4.3"
 DEFAULTS = {
     "lm_url": "http://localhost:1234/v1", "model": "", "embed_model": "", "workers": 2, "level": "medium",
     "text_lang": "ru", "ui_lang": "ru", "theme": "dark", "ocr": "auto", "ocr_lang": "en", "font": "",
     "thumb": 230, "layout": "masonry", "titles": True,
+    "skip_update_check": False, "update_last_check": 0,
 }
 _FILE_DIRS = {"images", "pages", "translated", "translations", "notes", "thumbs", "duplicate_archive"}
 _MIME = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8",
@@ -809,6 +811,22 @@ class Handler(BaseHTTPRequestHandler):
                         raise ApiError(str(e), 409)
                 finally:
                     conn.close()
+        if head == "updates" and method == "POST":
+            body = self._body()
+            force = bool(body.get("force"))
+            if not force and self.app.settings.get("skip_update_check"):
+                return self._json({"skipped": True, "reason": "disabled"})
+            now = int(time.time())
+            last = int(self.app.settings.get("update_last_check") or 0)
+            if not force and last and now - last < 86400:
+                return self._json({"skipped": True, "reason": "daily_limit"})
+            # Record the attempt even when GitHub is unavailable, avoiding repeated startup requests.
+            self.app.save_settings({"update_last_check": now})
+            try:
+                result = update_checker.check_for_update(VERSION)
+                return self._json({"checked": True, **result})
+            except Exception:  # Network/API failures must never interfere with normal application use.
+                return self._json({"checked": False, "available": False})
         if head == "settings":
             if method == "POST":
                 return self._json({"settings": app.save_settings(self._body())})

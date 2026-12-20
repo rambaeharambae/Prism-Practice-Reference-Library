@@ -345,3 +345,32 @@ Object.assign(I18N.zh, {
 Object.assign(I18N.ru, { rb_removed:'Элемент удалён · Ctrl+Z — отменить', rb_undo_shortcut:'Ctrl+Z — отменить', rb_undo:'Вернуть', rb_restored:'Элемент возвращён', rb_undo_board_mismatch:'Переключитесь на исходную доску, чтобы восстановить элемент.' });
 Object.assign(I18N.en, { rb_removed:'Item removed · Ctrl+Z to undo', rb_undo_shortcut:'Ctrl+Z to undo', rb_undo:'Undo', rb_restored:'Item restored', rb_undo_board_mismatch:'Switch to the original board to restore this item.' });
 Object.assign(I18N.zh, { rb_removed:'项目已删除 · 按 Ctrl+Z 撤销', rb_undo_shortcut:'按 Ctrl+Z 撤销', rb_undo:'撤销', rb_restored:'项目已恢复', rb_undo_board_mismatch:'请切换回原画板以恢复此项目。' });
+
+/* GitHub Releases update checker. */
+Object.assign(I18N.ru, {
+ updates_title:'Обновления программы', update_check_now:'Проверить обновления', update_checking:'Проверяем…',
+ update_daily_hint:'Автоматическая проверка выполняется не чаще одного раза в сутки.',
+ update_skip_startup:'Не проверять обновления при запуске',
+ update_skip_hint:'Ручную проверку можно запустить в настройках в любое время.',
+ update_title:'Доступно обновление Prism Practice', update_installed:'Установленная версия',
+ update_available:'Новая версия', update_changes:'Что нового', update_open_release:'Открыть страницу загрузки',
+ update_no_update:'Установлена последняя версия.', update_repository_ahead:'В репозитории есть более новая версия кода, но стабильный релиз ещё не опубликован.', update_check_failed:'Не удалось проверить обновления. Проверьте подключение к интернету и попробуйте ещё раз.', later:'Позже'
+});
+Object.assign(I18N.en, {
+ updates_title:'Application updates', update_check_now:'Check for updates', update_checking:'Checking…',
+ update_daily_hint:'Automatic update checks run no more than once every 24 hours.',
+ update_skip_startup:'Do not check for updates at startup',
+ update_skip_hint:'You can still check manually from Settings at any time.',
+ update_title:'Prism Practice update available', update_installed:'Installed version',
+ update_available:'New version', update_changes:'What’s new', update_open_release:'Open download page',
+ update_no_update:'You are using the latest version.', update_repository_ahead:'A newer code version exists in the repository, but no stable release has been published yet.', update_check_failed:'Could not check for updates. Check your internet connection and try again.', later:'Later'
+});
+Object.assign(I18N.zh, {
+ updates_title:'程序更新', update_check_now:'检查更新', update_checking:'正在检查…',
+ update_daily_hint:'自动更新检查每 24 小时最多执行一次。',
+ update_skip_startup:'启动时不检查更新',
+ update_skip_hint:'仍可随时在设置中手动检查更新。',
+ update_title:'Prism Practice 有可用更新', update_installed:'当前版本',
+ update_available:'新版本', update_changes:'更新内容', update_open_release:'打开下载页面',
+ update_no_update:'当前已是最新版本。', update_repository_ahead:'代码仓库中有更新版本，但尚未发布稳定版。', update_check_failed:'无法检查更新。请检查网络连接后重试。', later:'稍后'
+});

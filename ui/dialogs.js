@@ -436,7 +436,46 @@ async function openSettings(tab0) {
     } else if (i === 3) {
       try { sys = sys || await api('system'); } catch (e) { /* ничего */ }
       if (!sys || m._cur !== i || !$('#s_sys', m.el)) return;
-      $('#s_sys', m.el).innerHTML = systemHtml(sys);
+      $('#s_sys', m.el).innerHTML = systemHtml(sys) +
+        '<div class="fr" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line2)">' +
+          '<label>' + esc(t('updates_title')) + '</label>' +
+          '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+            '<button class="btn" id="s_update_check">' + ic('refresh', 14) + ' ' + esc(t('update_check_now')) + '</button>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;margin-top:14px;flex-wrap:wrap">' +
+            '<div class="tgl' + (S.cfg.skip_update_check ? ' on' : '') + '" id="s_skip_updates" role="switch" tabindex="0" aria-label="' + esc(t('update_skip_startup')) + '" aria-checked="' + (S.cfg.skip_update_check ? 'true' : 'false') + '" style="flex:0 0 auto"><span class="sl" aria-hidden="true"></span></div>' +
+            '<div id="s_skip_updates_label" style="flex:1 1 220px;min-width:0;cursor:pointer;font-size:13px;font-weight:400;line-height:1.4;overflow-wrap:anywhere">' + esc(t('update_skip_startup')) + '</div>' +
+          '</div>' +
+        '</div>';
+      const skipToggle = $('#s_skip_updates', m.el);
+      const changeSkipUpdates = async () => {
+        const previous = skipToggle.classList.contains('on');
+        const next = !previous;
+        skipToggle.classList.toggle('on', next);
+        skipToggle.setAttribute('aria-checked', next ? 'true' : 'false');
+        skipToggle.setAttribute('aria-busy', 'true');
+        try {
+          const result = await post('settings', {skip_update_check: next});
+          Object.assign(S.cfg, result.settings || {skip_update_check: next});
+        } catch (err) {
+          skipToggle.classList.toggle('on', previous);
+          skipToggle.setAttribute('aria-checked', previous ? 'true' : 'false');
+          toast(err.message, 'err');
+        } finally {
+          skipToggle.removeAttribute('aria-busy');
+        }
+      };
+      skipToggle.addEventListener('click', changeSkipUpdates);
+      $('#s_skip_updates_label', m.el).addEventListener('click', changeSkipUpdates);
+      skipToggle.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); changeSkipUpdates(); }
+      });
+      $('#s_update_check', m.el).addEventListener('click', async e => {
+        const btn = e.currentTarget, old = btn.innerHTML;
+        btn.disabled = true; btn.textContent = t('update_checking');
+        try { await checkForUpdates(true); }
+        finally { btn.disabled = false; btn.innerHTML = old; }
+      });
       $('#s_sys', m.el).addEventListener('click', async e => {
         const b = e.target.closest('[data-x]'); if (!b) return;
         if (b.dataset.x === 'quit') { if (await confirmDialog(t('quit'), t('quit_q'), t('quit'), true)) { try { await post('quit'); } catch (err) { /* сервер закрылся */ } document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;color:#888;font:16px sans-serif">' + esc(t('bye')) + '</div>'; } }
@@ -485,12 +524,12 @@ function ocrStatusHtml(sys) {
 }
 function systemHtml(sys) {
   const mods = Object.entries(sys.modules).map(([k, v]) => '<div class="k">' + esc(k) + '</div><div class="' + (v ? 'okc' : (k === 'tkinter' ? 'warnc' : 'badc')) + '">' + (v ? esc(t('ready')) : esc(k === 'tkinter' ? t('tk_missing') : t('missing'))) + '</div>').join('');
-  return '<div class="sys"><div class="k">Prism Practice</div><div>' + esc(sys.version) + '</div><div class="k">Python</div><div>' + esc(sys.python) + '</div><div class="k">' + esc(t('python_executable')) + '</div><div style="overflow-wrap:anywhere">' + esc(sys.python_executable || '') + '</div><div class="k">' + esc(t('platform')) + '</div><div>' + esc(sys.platform) + '</div>' +
+  return '<div style="padding-top:12px"><div class="sys"><div class="k">Prism Practice</div><div>' + esc(sys.version) + '</div><div class="k">Python</div><div>' + esc(sys.python) + '</div><div class="k">' + esc(t('python_executable')) + '</div><div style="overflow-wrap:anywhere">' + esc(sys.python_executable || '') + '</div><div class="k">' + esc(t('platform')) + '</div><div>' + esc(sys.platform) + '</div>' +
     '<div class="k">' + esc(t('library_folder')) + '</div><div style="overflow-wrap:anywhere">' + esc(sys.library) + '</div>' + mods + '</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"><button class="btn sm" data-x="library">' + ic('folder', 14) + ' ' + esc(t('open_library')) + '</button><button class="btn sm" data-x="notes">' + esc(t('open_notes')) + '</button>' +
     '<button class="btn sm" data-x="translations">' + esc(t('open_translations')) + '</button><button class="btn sm" data-x="report">' + ic('download', 14) + ' ' + esc(t('export_report')) + '</button>' +
     '<button class="btn sm" data-x="about">' + ic('info', 14) + ' ' + esc(t('about')) + '</button>' +
-    '<span style="flex:1"></span><button class="btn sm danger" data-x="quit">' + ic('power', 14) + ' ' + esc(t('quit')) + '</button></div>';
+    '<span style="flex:1"></span><button class="btn sm danger" data-x="quit">' + ic('power', 14) + ' ' + esc(t('quit')) + '</button></div></div>';
 }
 
 async function openAbout() {
@@ -501,10 +540,42 @@ async function openAbout() {
       [t('about_contact'), a.contact], [t('about_website'), a.website],
       [t('about_description'), a.description], [t('about_license'), a.license],
     ].filter(x => x[1]);
-	const body = '<div class="sys">' + fields.map(([k, v]) => '<div class="k">' + esc(k) + '</div><div style="overflow-wrap:anywhere;white-space:pre-wrap">' + esc(v) + '</div>').join('') +
-  '<div class="k">' + esc(t('version')) + '</div><div>' + esc(a.version || S.version) + '</div></div>';
+    const body = '<div class="sys">' + fields.map(([k, v]) => '<div class="k">' + esc(k) + '</div><div style="overflow-wrap:anywhere;white-space:pre-wrap">' + esc(v) + '</div>').join('') +
+      '<div class="k">' + esc(t('version')) + '</div><div>' + esc(a.version || S.version) + '</div></div>';
     openModal({title: t('about'), body});
   } catch (e) { toast(e.message, 'err'); }
+}
+
+async function checkForUpdates(force) {
+  try {
+    const result = await post('updates', {force: !!force});
+    if (!result || !result.checked) {
+      if (force) toast(t('update_check_failed'), 'err');
+      return false;
+    }
+    if (result.repository_ahead) {
+      if (force) toast(t('update_repository_ahead'), 'ok');
+      return true;
+    }
+    if (!result.available || !result.release) {
+      if (force) toast(t('update_no_update'), 'ok');
+      return true;
+    }
+    const release = result.release;
+    const description = String(release.body || '').trim();
+    const body = '<div class="fr"><div class="k">' + esc(t('update_installed')) + '</div><div>' + esc(S.version) + '</div>' +
+      '<div class="k">' + esc(t('update_available')) + '</div><div><strong>' + esc(release.version) + '</strong></div></div>' +
+      (description ? '<div class="fr"><label>' + esc(t('update_changes')) + '</label><div class="hint" style="white-space:pre-wrap;max-height:240px;overflow:auto">' + esc(description) + '</div></div>' : '');
+    openModal({title: t('update_title'), cls: 'wide', body, buttons: [
+      {label: esc(t('later')), onClick: () => true},
+      {label: esc(t('update_open_release')), kind: 'primary', onClick: () => { window.open(release.url, '_blank', 'noopener'); return true; }}
+    ]});
+    return true;
+  } catch (e) {
+    // Startup checks stay silent; manual checks must report that no result was obtained.
+    if (force) toast(t('update_check_failed'), 'err');
+    return false;
+  }
 }
 
 /* ------------------------------------------------------------------ панель задач */
