@@ -320,6 +320,9 @@ async function tick() {
   try {
     const b = await api('bootstrap');
     S.cfg = b.settings; S.tax = b.taxonomy; S.colors = b.colors; S.version = b.version; S.lib = b.library; S.langs = b.languages;
+    // Start the network check immediately after bootstrap. It runs independently
+    // of library/practice loading; its notification is deferred until renderAll().
+    checkForUpdates(false);
     S.logs = {}; S.logN = {};
     try { S.sort = localStorage.getItem('dt_sort') || 'page'; } catch (e) { /* ничего */ }
     let insp = true;
@@ -328,9 +331,9 @@ async function tick() {
     await loadLibrary();
     await loadPractice();
     renderAll();
+    _appBootReady = true;
+    flushPendingUpdateNotice();
     refreshLm(); refreshJobs(true);
-    // Run the automatic update check in the background without delaying the UI.
-    checkForUpdates(false);
     setInterval(tick, 1000);
   } catch (e) {
     document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;font:15px system-ui;color:#999;text-align:center;padding:20px"><div><h2 style="color:#ddd">Prism Practice</h2><p>' + esc(e.message || e) + '</p><p>Закройте окно и запустите программу заново (PrismPractice.bat).</p></div></div>';

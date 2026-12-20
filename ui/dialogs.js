@@ -1,6 +1,11 @@
 'use strict';
 /* Окна и формы: импорт, разметка, перевод, конспекты, настройки, подборки, панель задач. */
 
+// Startup checks may finish before the main UI is rendered. Keep the result until
+// the interface is ready so an update dialog cannot interrupt the boot sequence.
+let _appBootReady = false;
+let _pendingUpdateNotice = null;
+
 const NATIVE_LANGS = [['ru', 'Русский'], ['en', 'English'], ['zh', '中文（简体）'], ['zh-tw', '中文（繁體）'], ['ja', '日本語'], ['ko', '한국어'],
   ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español'], ['it', 'Italiano'], ['pt', 'Português'], ['tr', 'Türkçe'], ['uk', 'Українська'],
   ['pl', 'Polski'], ['ar', 'العربية'], ['vi', 'Tiếng Việt'], ['th', 'ไทย']];
@@ -443,8 +448,8 @@ async function openSettings(tab0) {
             '<button class="btn" id="s_update_check">' + ic('refresh', 14) + ' ' + esc(t('update_check_now')) + '</button>' +
           '</div>' +
           '<div style="display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;margin-top:14px;flex-wrap:wrap">' +
-            '<div class="tgl' + (S.cfg.skip_update_check ? ' on' : '') + '" id="s_skip_updates" role="switch" tabindex="0" aria-label="' + esc(t('update_skip_startup')) + '" aria-checked="' + (S.cfg.skip_update_check ? 'true' : 'false') + '" style="flex:0 0 auto"><span class="sl" aria-hidden="true"></span></div>' +
-            '<div id="s_skip_updates_label" style="flex:1 1 220px;min-width:0;cursor:pointer;font-size:13px;font-weight:400;line-height:1.4;overflow-wrap:anywhere">' + esc(t('update_skip_startup')) + '</div>' +
+            '<div class="tgl' + (S.cfg.skip_update_check ? ' on' : '') + '" id="s_skip_updates" role="switch" tabindex="0" aria-label="' + esc(t('update_skip_startup')) + '" aria-checked="' + (S.cfg.skip_update_check ? 'true' : 'false') + '" style="flex:0 0 auto;margin-top:2px"><span class="sl" aria-hidden="true"></span></div>' +
+            '<div id="s_skip_updates_label" style="flex:1 1 220px;min-width:0;cursor:pointer;font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere">' + esc(t('update_skip_startup')) + '</div>' +
           '</div>' +
         '</div>';
       const skipToggle = $('#s_skip_updates', m.el);
@@ -546,6 +551,24 @@ async function openAbout() {
   } catch (e) { toast(e.message, 'err'); }
 }
 
+function showUpdateNotice(release) {
+  const description = String(release.body || '').trim();
+  const body = '<div class="fr"><div class="k">' + esc(t('update_installed')) + '</div><div>' + esc(S.version) + '</div>' +
+    '<div class="k">' + esc(t('update_available')) + '</div><div><strong>' + esc(release.version) + '</strong></div></div>' +
+    (description ? '<div class="fr"><label>' + esc(t('update_changes')) + '</label><div class="hint" style="white-space:pre-wrap;max-height:240px;overflow:auto">' + esc(description) + '</div></div>' : '');
+  openModal({title: t('update_title'), cls: 'wide', body, buttons: [
+    {label: esc(t('later')), onClick: () => true},
+    {label: esc(t('update_open_release')), kind: 'primary', onClick: () => { window.open(release.url, '_blank', 'noopener'); return true; }}
+  ]});
+}
+
+function flushPendingUpdateNotice() {
+  if (!_appBootReady || !_pendingUpdateNotice) return;
+  const release = _pendingUpdateNotice;
+  _pendingUpdateNotice = null;
+  showUpdateNotice(release);
+}
+
 async function checkForUpdates(force) {
   try {
     const result = await post('updates', {force: !!force});
@@ -561,15 +584,11 @@ async function checkForUpdates(force) {
       if (force) toast(t('update_no_update'), 'ok');
       return true;
     }
-    const release = result.release;
-    const description = String(release.body || '').trim();
-    const body = '<div class="fr"><div class="k">' + esc(t('update_installed')) + '</div><div>' + esc(S.version) + '</div>' +
-      '<div class="k">' + esc(t('update_available')) + '</div><div><strong>' + esc(release.version) + '</strong></div></div>' +
-      (description ? '<div class="fr"><label>' + esc(t('update_changes')) + '</label><div class="hint" style="white-space:pre-wrap;max-height:240px;overflow:auto">' + esc(description) + '</div></div>' : '');
-    openModal({title: t('update_title'), cls: 'wide', body, buttons: [
-      {label: esc(t('later')), onClick: () => true},
-      {label: esc(t('update_open_release')), kind: 'primary', onClick: () => { window.open(release.url, '_blank', 'noopener'); return true; }}
-    ]});
+    if (!force && !_appBootReady) {
+      _pendingUpdateNotice = result.release;
+      return true;
+    }
+    showUpdateNotice(result.release);
     return true;
   } catch (e) {
     // Startup checks stay silent; manual checks must report that no result was obtained.
