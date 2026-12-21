@@ -144,7 +144,17 @@ class JobManager:
             job = self._q.get()
             if job.status == "cancelled":
                 continue
-            self._run(job)
+            try:
+                self._run(job)
+            except Exception as e:                          # noqa: BLE001
+                # Сбой в самой обвязке задачи (не в runner) не должен навсегда останавливать очередь.
+                if job.status == "running":
+                    job.status = "error"
+                    job.error = f"{type(e).__name__}: {e}"[:300]
+                job.finished = job.finished or time.time()
+                util.set_sink(None)
+                util.set_cancel(None)
+                self.current = None
 
     def _run(self, job: Job) -> None:
         job.status = "running"

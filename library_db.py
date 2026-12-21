@@ -238,7 +238,7 @@ def apply_image_edit(conn: sqlite3.Connection, iid: int, c: dict) -> bool:
         else:
             try:
                 diff = min(3, max(1, int(c["difficulty"])))
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):        # OverflowError: Infinity / 1e999
                 pass
     if "expressions" in c and isinstance(c["expressions"], list):
         exprs = [e for e in c["expressions"] if e in tx.EXPRESSIONS][:3]
@@ -292,11 +292,24 @@ def user_map(conn: sqlite3.Connection) -> dict[int, dict]:
     return out
 
 
+def existing_image_ids(conn: sqlite3.Connection, ids) -> set[int]:
+    """Какие из номеров действительно есть в таблице images (чтобы не плодить «сирот» в связанных таблицах)."""
+    ids = list(dict.fromkeys(int(i) for i in ids))
+    found: set[int] = set()
+    for k in range(0, len(ids), 400):
+        chunk = ids[k:k + 400]
+        found.update(r[0] for r in conn.execute(
+            f"SELECT id FROM images WHERE id IN ({','.join('?' * len(chunk))})", chunk))
+    return found
+
+
 def set_user(conn: sqlite3.Connection, ids: list[int], fav=None, rating=None, add_tags=(), remove_tags=(), note=None) -> None:
-    """Избранное / рейтинг 0–5 / свои теги / заметка для набора картинок. None — не менять."""
+    """Избранное / рейтинг 0–5 / свои теги / заметка для набора картинок. None — не менять.
+    Несуществующие номера картинок пропускаются."""
     add = [t for t in (clean_tag(x) for x in add_tags) if t]
     rem = {clean_tag(x).lower() for x in remove_tags if clean_tag(x)}
-    for iid in ids:
+    present = existing_image_ids(conn, ids)
+    for iid in (i for i in ids if i in present):
         r = conn.execute("SELECT fav, rating, tags, note FROM user_meta WHERE image_id=?", (iid,)).fetchone()
         cur_tags = jl(r["tags"]) if r else []
         tags = [t for t in cur_tags if t.lower() not in rem]
@@ -321,18 +334,18 @@ def collection_create(conn: sqlite3.Connection, name: str, color: str = "") -> i
     name = " ".join(str(name or "").split())[:60]
     if not name:
         raise ValueError("пустое название подборки")
-    cur = conn.execute("INSERT INTO collections(name, color, created) VALUES(?,?,datetime('now'))", (name, color or ""))
+    cur = conn.execute("INSERT INTO collections(name, color, created) VALUES(?,?,datetime('now'))", (name, str(color or "")))
     conn.commit()
     return cur.lastrowid
 
 
 def collection_update(conn: sqlite3.Connection, cid: int, name: str | None = None, color: str | None = None) -> None:
     if name is not None:
-        name = " ".join(name.split())[:60]
+        name = " ".join(str(name).split())[:60]
         if name:
             conn.execute("UPDATE collections SET name=? WHERE id=?", (name, cid))
     if color is not None:
-        conn.execute("UPDATE collections SET color=? WHERE id=?", (color, cid))
+        conn.execute("UPDATE collections SET color=? WHERE id=?", (str(color), cid))
     conn.commit()
 
 
@@ -345,8 +358,11 @@ def collection_delete(conn: sqlite3.Connection, cid: int) -> None:
 def collection_set(conn: sqlite3.Connection, cid: int, ids: list[int], add: bool) -> None:
     if conn.execute("SELECT 1 FROM collections WHERE id=?", (cid,)).fetchone() is None:
         raise ValueError("нет такой подборки")
+    present = existing_image_ids(conn, ids) if add else None      # в подборку попадают только существующие картинки
     for iid in ids:
         if add:
+            if iid not in present:
+                continue
             conn.execute("INSERT OR IGNORE INTO collection_items(collection_id, image_id) VALUES(?,?)", (cid, iid))
         else:
             conn.execute("DELETE FROM collection_items WHERE collection_id=? AND image_id=?", (cid, iid))

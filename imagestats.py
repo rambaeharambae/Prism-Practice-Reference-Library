@@ -56,7 +56,8 @@ def _temperature(deg: float) -> str:
 def dhash(img: Image.Image) -> str:
     """64-битный разностный хэш (16 hex-символов): похожие картинки дают близкие значения."""
     g = img.convert("L").resize((9, 8), Image.LANCZOS)
-    px = list(g.getdata())
+    # getdata() объявлен устаревшим (Pillow 13) и будет удалён в Pillow 14; requirements допускает Pillow>=10 — поддерживаем оба API
+    px = list(g.get_flattened_data() if hasattr(g, "get_flattened_data") else g.getdata())
     bits = 0
     for row in range(8):
         for col in range(8):

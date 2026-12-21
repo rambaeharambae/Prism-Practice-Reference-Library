@@ -15,7 +15,7 @@ const PRACTICE_I18N = {
     monitor_background:'Программа запущена, но сейчас не активна на переднем плане.', monitor_not_running:'Программа для рисования не запущена.',
     monitor_unsupported:'Контроль программы доступен только в Windows.', monitor_invalid:'Проверьте имя exe-файла программы.', monitor_unknown:'Состояние программы пока не определено.',
     tracked_active:'Активное время', tracked_elapsed:'Время сессии', tracking_note:'Отслеживается только выбранное приложение на переднем плане и недавняя системная активность. Prism Practice не видит холст, мазки или содержимое экрана, поэтому не может доказать, что вы именно рисуете.',
-    task_saved:'Задание добавлено в календарь.', task_started:'Сессия началась.', task_done:'Сессия завершена. Отличная работа!', task_deleted:'Задание удалено.',
+    task_saved:'Задание добавлено в календарь.', task_started:'Сессия началась.', task_done:'Сессия завершена. Отличная работа!', task_deleted:'Задание удалено.', missing_refs:'Удалено референсов: {0}. Они больше не покажутся в сессии.', rebuild:'Пересобрать набор', task_rebuilt:'Набор пересобран.', start_missing_confirm:'Часть референсов удалена из библиотеки (осталось {0} из {1}). Начать с оставшимися? Или отмените и нажмите «Пересобрать набор».', err_no_refs_left:'В этом задании не осталось ни одного референса. Пересоберите набор.', err_rebuild_planned:'Пересобрать можно только запланированное задание.', err_rebuild_none:'Подходящих референсов больше нет. Удалите задание и создайте новое.',
     delete_confirm:'Удалить это задание из календаря?', active_exists:'Сначала завершите текущую сессию.', start_date:'Дата', refs:'Референсы',
     no_library:'Сначала добавьте изображения в библиотеку.', seconds:'с', minute:'мин', hour:'ч', status:'Состояние', selected_day:'Задания на выбранный день',
     calendar_hint:'Нажмите на дату, чтобы посмотреть задания. Точки показывают запланированные и выполненные упражнения.',
@@ -37,7 +37,7 @@ const PRACTICE_I18N = {
     monitor_background:'The app is running, but it is not the foreground window.', monitor_not_running:'The drawing app is not running.',
     monitor_unsupported:'Application monitoring is available on Windows only.', monitor_invalid:'Check the drawing app executable name.', monitor_unknown:'Application state is not known yet.',
     tracked_active:'Active time', tracked_elapsed:'Session time', tracking_note:'Monitoring only checks whether the selected app is in the foreground and whether recent system input was detected. Prism Practice does not inspect the canvas, brush strokes, or screen contents, so it cannot prove that you are drawing.',
-    task_saved:'Exercise added to the calendar.', task_started:'Session started.', task_done:'Session completed. Nice work!', task_deleted:'Exercise deleted.',
+    task_saved:'Exercise added to the calendar.', task_started:'Session started.', task_done:'Session completed. Nice work!', task_deleted:'Exercise deleted.', missing_refs:'References removed from the library: {0}. They will not appear in the session.', rebuild:'Rebuild set', task_rebuilt:'The set was rebuilt.', start_missing_confirm:'Some references were removed from the library ({0} of {1} left). Start with the remaining ones? Or cancel and press “Rebuild set”.', err_no_refs_left:'This exercise has no references left. Rebuild the set.', err_rebuild_planned:'Only a planned exercise can be rebuilt.', err_rebuild_none:'No matching references are left. Delete the exercise and create a new one.',
     delete_confirm:'Delete this exercise from the calendar?', active_exists:'Finish the current session first.', start_date:'Date', refs:'References',
     no_library:'Add images to your library first.', seconds:'s', minute:'min', hour:'h', status:'Status', selected_day:'Exercises on selected day',
     calendar_hint:'Select a date to view its exercises. Dots mark planned and completed practice.',
@@ -59,7 +59,7 @@ const PRACTICE_I18N = {
     monitor_background:'软件正在运行，但当前不在前台。', monitor_not_running:'绘画软件尚未启动。',
     monitor_unsupported:'仅 Windows 支持软件活动监测。', monitor_invalid:'请检查绘画软件的 exe 文件名。', monitor_unknown:'暂时无法确定软件状态。',
     tracked_active:'有效活动时间', tracked_elapsed:'练习时长', tracking_note:'监测仅检查指定软件是否位于前台，以及系统近期是否有输入活动。Prism Practice 不会读取画布、笔刷轨迹或屏幕内容，因此无法确认你是否真的在绘画。',
-    task_saved:'练习已添加到日历。', task_started:'练习已开始。', task_done:'练习已完成，做得好！', task_deleted:'练习已删除。',
+    task_saved:'练习已添加到日历。', task_started:'练习已开始。', task_done:'练习已完成，做得好！', task_deleted:'练习已删除。', missing_refs:'已从资料库删除的参考图：{0}。它们不会出现在练习中。', rebuild:'重新生成参考图', task_rebuilt:'参考图已重新生成。', start_missing_confirm:'部分参考图已从资料库删除（剩余 {0} / {1}）。用剩余的参考图开始练习吗？也可以取消后点击“重新生成参考图”。', err_no_refs_left:'此练习已没有任何参考图，请重新生成参考图。', err_rebuild_planned:'只能重新生成未开始的计划练习。', err_rebuild_none:'已没有符合条件的参考图，请删除该练习并新建。',
     delete_confirm:'从日历中删除此练习吗？', active_exists:'请先结束当前练习。', start_date:'日期', refs:'参考图',
     no_library:'请先向资料库添加图片。', seconds:'秒', minute:'分', hour:'时', status:'状态', selected_day:'所选日期的练习',
     calendar_hint:'选择日期以查看练习。圆点表示已计划或已完成的练习。',
@@ -122,7 +122,9 @@ function practiceErrorText(message) {
     ['Invalid schedule date/time', 'err_date'], ['No references found for this topic', 'err_topic_refs'],
     ['No references found for this subject', 'err_subject_refs'], ['The library has no usable reference images yet', 'err_library_refs'],
     ['Finish the active practice session first', 'err_active'], ['Active practice session not found', 'err_missing'],
-    ['Practice task not found', 'err_missing'], ['No references match the selected book and tag filters', 'no_filter_refs']
+    ['Practice task not found', 'err_missing'], ['No references match the selected book and tag filters', 'no_filter_refs'],
+    ['No references left in this exercise', 'err_no_refs_left'], ['Only a planned exercise can be rebuilt', 'err_rebuild_planned'],
+    ['No references match this exercise any more', 'err_rebuild_none']
   ];
   const found=pairs.find(x=>m.startsWith(x[0]));
   return found?pt(found[1]):m;
@@ -296,8 +298,10 @@ function practiceTaskCardHtml(task) {
   const status=task.status;
   const filters=[task.book_title,task.filter_tag?'#'+task.filter_tag:''].filter(Boolean).join(' · ');
   return '<article class="practice-task-card"><div class="practice-task-top"><div><b>'+esc(practiceTaskTitle(task))+'</b><div class="muted">'+esc(scheduled)+' · '+task.rounds+' × '+task.duration_sec+esc(pt('seconds'))+'</div>'+(filters?'<div class="muted">'+esc(filters)+'</div>':'')+'</div><span class="practice-status '+esc(status)+'">'+esc(practiceStatus(status))+'</span></div>'+
+    (task.needs_rebuild?'<div class="practice-task-warn">'+ic('alert',13)+' <span>'+esc(pt('missing_refs').replace('{0}',task.missing_count))+'</span></div>':'')+
     (refs.length?'<div class="practice-task-thumbs">'+refs.map(r=>'<img src="'+esc('/thumb/'+r.id+'?s=240')+'" alt="">').join('')+'</div>':'')+
     '<div class="practice-task-bottom">'+(task.status==='planned'?'<button class="btn sm primary" data-act="practice-start" data-id="'+task.id+'">'+ic('play',13)+' '+esc(pt('start'))+'</button>':'')+
+    (task.needs_rebuild?'<button class="btn sm" data-act="practice-rebuild" data-id="'+task.id+'">'+esc(pt('rebuild'))+'</button>':'')+
     (task.status!=='active'?'<button class="ibtn danger" data-act="practice-delete" data-id="'+task.id+'" title="'+esc(pt('remove'))+'">'+ic('trash',15)+'</button>':'')+
     (task.status==='done'?'<span class="muted">'+esc(pt('tracked_active'))+': '+formatTracked(task.active_seconds||0)+'</span>':'')+'</div></article>';
 }
@@ -388,8 +392,18 @@ async function practiceAct(action, el) {
     }catch(e){renderPracticeView();toast(practiceErrorText(e.message),'err');}finally{p.busy=false;}
     return true;
   }
+  if(action==='practice-rebuild'){
+    const id=+el.dataset.id;
+    try{await post('practice/tasks/'+id+'/rebuild',{});await loadPractice();renderPracticeView();toast(pt('task_rebuilt'));}catch(e){toast(practiceErrorText(e.message),'err');}return true;
+  }
   if(action==='practice-start'){
     if(p.active){toast(pt('active_exists'),'err');return true;}
+    const startTask=(p.tasks||[]).find(x=>x.id===+el.dataset.id);
+    if(startTask&&startTask.missing_count>0){
+      const left=(startTask.references||[]).length;
+      if(!left){toast(pt('err_no_refs_left'),'err');return true;}
+      if(!await confirmDialog(pt('start'),pt('start_missing_confirm').replace('{0}',left).replace('{1}',startTask.image_ids.length),pt('start')))return true;
+    }
     try{
       const d=await post('practice/tasks/'+(+el.dataset.id)+'/start',{});
       await loadPractice();

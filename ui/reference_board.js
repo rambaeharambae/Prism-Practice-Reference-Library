@@ -23,10 +23,13 @@ async function rbLoadBoards() {
 
 async function rbLoadBoard() {
   const d = await api('boards/' + RB.board);
+  // Фоновое обновление библиотеки не должно перерисовывать холст, пока пользователь печатает в заметке.
+  const editing = document.activeElement?.closest?.('[data-rb-note]');
+  if (editing && (d.items || []).some(it => it.id === Number(editing.dataset.rbNote))) return;
   RB.items = d.items || [];
   // The board inherits the application's global theme; it must never reopen in a stale per-board theme.
   RB.theme = S.cfg.theme === 'light' ? 'light' : 'dark';
-  RB.selected.clear();
+  RB.selected = new Set(RB.items.filter(it => RB.selected.has(it.id)).map(it => it.id));   // выделение переживает перечитывание
   rbRender();
 }
 
@@ -185,6 +188,7 @@ async function rbAddImages(ids, point) {
   try {
     let d = await api('boards/' + RB.board + '/items', 'POST', {image_ids: ids});
     const added = d.added || [];
+    const cut = d.truncated ? d : null;          // ниже d перезаписывается ответами на перестановку
     if (point && added.length) {
       const fresh = (d.items || []).filter(it => added.includes(it.image_id));
       for (let i = 0; i < fresh.length; i++) {
@@ -202,6 +206,7 @@ async function rbAddImages(ids, point) {
     }
     rbRender();
     toast(t('rb_add_toast', added.length));
+    if (cut) toast(t('bulk_limit_warn', added.length, cut.requested, cut.limit), 'warn');
   } catch (e) { toast(e.message, 'err'); }
 }
 
@@ -275,8 +280,8 @@ async function rbAction(action) {
     if (name && name.trim()) {
       const d = await api('boards', 'POST', {name});
       RB.board = d.board.id;
-      await rbLoadBoards();
       RB.scale = 1; RB.ox = 80; RB.oy = 70;
+      await rbLoadBoards();
     }
     return true;
   }
@@ -288,8 +293,8 @@ async function rbAction(action) {
     RB.board = null;
     RB.items = [];
     RB.undoStack = [];
-    await rbLoadBoards();
     RB.scale = 1; RB.ox = 80; RB.oy = 70;
+    await rbLoadBoards();
     return true;
   }
   if (action === 'add-selected') {
@@ -422,7 +427,7 @@ document.addEventListener('click', async e => {
     return;
   }
   const menu = $('#rb-context-menu');
-  if (menu && !e.target.closest('#rb-context-menu')) menu.hidden = true;
+  if (menu && !e.target.closest('#rb-context-menu')) { menu.hidden = true; RB.contextPoint = null; }
   const button = e.target.closest('[data-rb]');
   if (button && S.tab === 'board') {
     try { await rbAction(button.dataset.rb); } catch (err) { toast(err.message, 'err'); }
@@ -546,7 +551,7 @@ document.addEventListener('pointermove', e => {
 });
 
 document.addEventListener('keyup', e => { if (e.code === 'Space') RB.spaceDown = false; });
-document.addEventListener('blur', () => { RB.spaceDown = false; });
+window.addEventListener('blur', () => { RB.spaceDown = false; });
 
 document.addEventListener('pointerup', async () => {
   if (RB.resize) {
@@ -586,7 +591,7 @@ document.addEventListener('keydown', async e => {
   const target = e.target;
   // Preserve native text undo while editing a note or another text field.
   if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || '')) return;
-  if (!RB.undoStack.length || RB.undoBusy) return;
+  if (modalOpen() || !RB.undoStack.length || RB.undoBusy) return;
   e.preventDefault();
   e.stopPropagation();
   e.stopImmediatePropagation();
@@ -613,7 +618,8 @@ document.addEventListener('dragstart', e => {
 });
 
 document.addEventListener('dragend', () => $('#rb-dropzone')?.classList.remove('show', 'hot'));
-document.addEventListener('dragover', e => {
+// Принимать нужно и dragenter: если под курсором дорисовался новый элемент и кнопку сразу отпустили, без этого drop отклоняется.
+function rbAcceptDrag(e) {
   if (Array.from(e.dataTransfer?.types || []).includes(RB_DRAG_TYPE)) {
     e.preventDefault();
     e.stopPropagation();
@@ -621,7 +627,9 @@ document.addEventListener('dragover', e => {
     if (zone) zone.classList.toggle('hot', e.clientX > window.innerWidth - 250);
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'link';
   }
-});
+}
+document.addEventListener('dragenter', rbAcceptDrag);
+document.addEventListener('dragover', rbAcceptDrag);
 document.addEventListener('drop', async e => {
   const types = Array.from(e.dataTransfer?.types || []);
   const isBoardReference = types.includes(RB_DRAG_TYPE);
@@ -648,8 +656,8 @@ document.addEventListener('drop', async e => {
 
 document.addEventListener('keydown', async e => {
   const editing = e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-  if (e.code === 'Space' && S.tab === 'board' && !editing) { RB.spaceDown = true; e.preventDefault(); }
-  if (S.tab !== 'board' || editing) return;
+  if (e.code === 'Space' && S.tab === 'board' && !editing && !modalOpen()) { RB.spaceDown = true; e.preventDefault(); }
+  if (S.tab !== 'board' || editing || modalOpen()) return;
   if (e.key === 'Escape') {
     const menu = $('#rb-context-menu');
     if (menu && !menu.hidden) { menu.hidden = true; return; }

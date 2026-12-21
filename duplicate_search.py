@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+import reference_board
+
 MULTI_FIELDS = {"also_shows", "topics", "expressions", "keywords"}
 CONTENT_FIELDS = (
     "chapter", "section_path", "caption", "context", "fig_label", "subject", "domain",
@@ -464,7 +466,8 @@ def merge_images(conn: sqlite3.Connection, lib: Path, keeper_id, duplicate_ids):
             trans = [dict(x) for x in conn.execute("SELECT lang,body,model,created FROM translations WHERE kind='image' AND ref_id=?", (did,))]
             source = dict(dup)
             payload = {"image": source, "user_meta": dict(user) if user else None,
-                       "image_tags": tags, "collections": cols, "translations": trans}
+                       "image_tags": tags, "collections": cols, "translations": trans,
+                       "reference_boards": reference_board.transfer_image(conn, did, keeper_id)}
             src = _safe_file(lib, dup.get("file"))
             archived_rel = ""
             if src and str(dup.get("file") or "") != str(keeper.get("file") or ""):

@@ -34,7 +34,7 @@ import practice as practice_mod
 import update_checker
 from lmstudio_client import LMStudio, LMStudioError, LMStudioUnavailable
 
-VERSION = "1.4.3"
+VERSION = "1.4.4"
 DEFAULTS = {
     "lm_url": "http://localhost:1234/v1", "model": "", "embed_model": "", "workers": 2, "level": "medium",
     "text_lang": "ru", "ui_lang": "ru", "theme": "dark", "ocr": "auto", "ocr_lang": "en", "font": "",
@@ -53,6 +53,31 @@ class ApiError(Exception):
     def __init__(self, msg: str, code: int = 400):
         super().__init__(msg)
         self.code = code
+
+
+BULK_LIMIT = 5000        # картинок за один запрос массового удаления/правки; сверх лимита сервер сообщает об обрезке
+
+
+def _bulk_ids(raw) -> tuple[list[int], int]:
+    """Список номеров картинок из запроса → (первые BULK_LIMIT штук, сколько было запрошено)."""
+    try:
+        ids = [int(x) for x in (raw or [])]
+    except (TypeError, ValueError, OverflowError):
+        raise ApiError("Некорректные номера картинок.") from None
+    return ids[:BULK_LIMIT], len(ids)
+
+
+def _truncation_info(requested: int) -> dict:
+    """Что добавить в ответ, если запрошено больше BULK_LIMIT: интерфейс покажет предупреждение."""
+    return {"truncated": True, "requested": requested, "limit": BULK_LIMIT} if requested > BULK_LIMIT else {}
+
+
+def _int_arg(value, what: str = "номер") -> int:
+    """Число из адреса или параметра запроса: мусор — это 400, а не «500 Internal Server Error»."""
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ApiError(f"Некорректный {what}.", 400) from None
 
 
 def open_in_os(path: Path) -> None:
@@ -132,11 +157,12 @@ class App:
                 continue
             d = DEFAULTS[k]
             if isinstance(d, bool):
-                clean[k] = bool(v)
+                if isinstance(v, (bool, int)):                         # строка "false" — это не False; такие значения игнорируем, как и прочий мусор
+                    clean[k] = bool(v)
             elif isinstance(d, int):
                 try:
                     clean[k] = int(v)
-                except (TypeError, ValueError):
+                except (TypeError, ValueError, OverflowError):     # OverflowError: {"workers": Infinity}
                     continue
             else:
                 clean[k] = str(v or "").strip()
@@ -163,9 +189,9 @@ class App:
         return self.settings
 
     # ------------------------------------------------------------ данные для окна
-    def rows(self, conn, only_id: int | None = None) -> list[dict]:
+    def rows(self, conn, only_id: int | None = None, only_ids=None) -> list[dict]:
         import report
-        rows = report._rows(conn, only_id=only_id)
+        rows = report._rows(conn, only_id=only_id, only_ids=only_ids)
         um, cm = db.user_map(conn), db.collection_members(conn)
         for r in rows:
             u = um.get(r["id"])
@@ -220,24 +246,30 @@ class App:
         with self._thumb_lock:
             if dst.is_file() and dst.stat().st_mtime >= src.stat().st_mtime:
                 return dst
-            with Image.open(src) as im:
-                im.draft("RGB", (size * 2, size * 2))
-                im = im.convert("RGB")
-                im.thumbnail((size, size), Image.LANCZOS)
-                tmp = dst.with_suffix(".tmp")
-                im.save(tmp, "JPEG", quality=92, subsampling=0)
+            tmp = dst.with_suffix(".tmp")
+            try:
+                with Image.open(src) as im:
+                    im.draft("RGB", (size * 2, size * 2))
+                    im = im.convert("RGB")
+                    im.thumbnail((size, size), Image.LANCZOS)
+                    im.save(tmp, "JPEG", quality=92, subsampling=0)
+            except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+                tmp.unlink(missing_ok=True)                    # битый файл картинки: миниатюры нет, это не ошибка сервера
+                return None
             os.replace(tmp, dst)
         return dst
 
     # ------------------------------------------------------------ задачи
     def build_argv(self, kind: str, p: dict) -> tuple[list[str], str]:
         s = self.settings
+        if not isinstance(p, dict):
+            raise ApiError("Параметры задачи должны быть объектом.")
         conn = self.conn()
         try:
             def book_of(v) -> dict | None:
                 try:
                     bid = int(v)
-                except (TypeError, ValueError):
+                except (TypeError, ValueError, OverflowError):
                     return None
                 r = conn.execute("SELECT * FROM books WHERE id=?", (bid,)).fetchone()
                 if r is None:
@@ -252,11 +284,14 @@ class App:
                     raise ApiError("Диапазон страниц: число или «5-40».")
                 return ["--pages", v.replace(" ", "")]
 
-            common = ["--out", str(self.lib), "--lm-url", s["lm_url"], "--workers", str(max(1, int(p.get("workers") or s["workers"])))]
+            # Значения, которые вводит пользователь, передаём как «--флаг=значение»: иначе argparse
+            # принимает строку, начинающуюся с «-» (например, подсказку «-Anatomy»), за отдельный флаг.
+            workers = max(1, min(12, _int_arg(p.get("workers") or s["workers"], "параметр workers")))
+            common = ["--out", str(self.lib), f"--lm-url={s['lm_url']}", "--workers", str(workers)]
             if s["model"]:
-                common += ["--model", s["model"]]
+                common.append(f"--model={s['model']}")
             if s["embed_model"]:
-                common += ["--embed-model", s["embed_model"]]
+                common.append(f"--embed-model={s['embed_model']}")
             text_lang = str(p.get("text_lang") or s["text_lang"] or "ru")
             level = str(p.get("level") or s["level"])
             if level not in ("none", "fast", "medium", "full"):
@@ -266,12 +301,12 @@ class App:
                 pdf = Path(str(p.get("pdf") or ""))
                 if not pdf.is_file():
                     raise ApiError("PDF-файл не найден: " + str(pdf))
-                argv = [str(pdf), *common, "--text-lang", text_lang]
+                argv = [str(pdf), *common, f"--text-lang={text_lang}"]
                 argv += ["--no-llm"] if level == "none" else ["--level", level]
                 if p.get("title"):
-                    argv += ["--title", str(p["title"])[:200]]
+                    argv.append(f"--title={str(p['title'])[:200]}")
                 if p.get("hint"):
-                    argv += ["--hint", str(p["hint"])[:400]]
+                    argv.append(f"--hint={str(p['hint'])[:400]}")
                 if p.get("mode") in ("auto", "figures", "pages"):
                     argv += ["--mode", p["mode"]]
                 if p.get("no_vector"):
@@ -287,7 +322,7 @@ class App:
                 pdf = Path(str(b["path"] or ""))
                 if not pdf.is_file():
                     raise ApiError("Исходный PDF не найден по сохранённому пути: " + str(pdf))
-                argv = [str(pdf), *common, "--text-lang", text_lang]
+                argv = [str(pdf), *common, f"--text-lang={text_lang}"]
                 argv += ["--no-llm"] if level == "none" else ["--level", level]
                 mode = b["import_mode"] if "import_mode" in b.keys() else "auto"
                 if mode in ("auto", "figures", "pages"):
@@ -302,7 +337,7 @@ class App:
                 b = book_of(p.get("book"))
                 if b is None:
                     raise ApiError("Не выбрана книга.")
-                argv = ["--book-id", str(b["id"]), *common, "--text-lang", text_lang, "--level", "medium" if level == "none" else level]
+                argv = ["--book-id", str(b["id"]), *common, f"--text-lang={text_lang}", "--level", "medium" if level == "none" else level]
                 argv += pages_arg(p.get("pages"))
                 if p.get("reanalyze"):
                     argv.append("--reanalyze")
@@ -330,7 +365,7 @@ class App:
                     raise ApiError("Страницы переводятся для выбранной книги — выберите книгу.")
                 if "pages" in what and not (b["path"] and Path(b["path"]).is_file()):
                     raise ApiError("PDF-файл книги не найден по сохранённому пути — страницы перевести нельзя.")
-                argv = [*common, "--translate", lang, "--translate-what", ",".join(what), "--text-lang", text_lang]
+                argv = [*common, f"--translate={lang}", "--translate-what", ",".join(what), f"--text-lang={text_lang}"]
                 if b is not None:
                     argv = ["--book-id", str(b["id"])] + argv
                 if p.get("mode") in ("auto", "text", "render", "read"):
@@ -338,9 +373,9 @@ class App:
                 ocr = str(p.get("ocr") or s["ocr"])
                 if ocr in ("auto", "easyocr", "tesseract", "rapidocr", "vlm"):
                     argv += ["--ocr", ocr]
-                argv += ["--ocr-lang", str(p.get("ocr_lang") or s["ocr_lang"] or "en")]
+                argv.append(f"--ocr-lang={p.get('ocr_lang') or s['ocr_lang'] or 'en'}")
                 if p.get("font") or s["font"]:
-                    argv += ["--font", str(p.get("font") or s["font"])]
+                    argv.append(f"--font={p.get('font') or s['font']}")
                 if p.get("refresh"):
                     argv.append("--translate-refresh")
                 if "pages" in what:
@@ -352,23 +387,23 @@ class App:
                 if not keys and not chapters:
                     raise ApiError("Выберите предметы или темы (или укажите название главы).")
                 b = book_of(p.get("book"))
-                argv = [*common, "--text-lang", text_lang]
+                argv = [*common, f"--text-lang={text_lang}"]
                 if b is not None:
                     argv = ["--book-id", str(b["id"])] + argv
                 if keys:
                     argv += ["--notes", ",".join(keys)]
                 for c in chapters:
-                    argv += ["--chapter", c]
+                    argv.append(f"--chapter={c}")
                 if p.get("refresh"):
                     argv.append("--notes-refresh")
                 if p.get("chars"):
                     try:
                         argv += ["--notes-chars", str(int(p["chars"]))]
-                    except (TypeError, ValueError):
+                    except (TypeError, ValueError, OverflowError):
                         pass
                 return argv, "Конспекты: " + ", ".join((tx.label_of(k) if k != "all" else "все") for k in keys[:4] + chapters[:2])
             if kind == "fix":
-                return [*common, "--text-lang", text_lang, "--fill-expressions", "--fill-book-notes"], "Дополнить эмоции и заметки «в книге»"
+                return [*common, f"--text-lang={text_lang}", "--fill-expressions", "--fill-book-notes"], "Дополнить эмоции и заметки «в книге»"
             if kind == "report":
                 return ["--out", str(self.lib), "--report"], "HTML-отчёт для обмена"
             raise ApiError("Неизвестный тип задачи.")
@@ -483,8 +518,18 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8",
                    {"Cache-Control": "no-store"})
 
+    def _content_length(self) -> int:
+        """Длина тела запроса. Нечисловое или отрицательное значение — 400 (и закрытие соединения: границы тела неизвестны)."""
+        raw = (self.headers.get("Content-Length") or "").strip()
+        if not raw:
+            return 0
+        if not (raw.isascii() and raw.isdigit()):
+            self.close_connection = True
+            raise ApiError("Некорректный заголовок Content-Length.", 400)
+        return int(raw)
+
     def _body(self) -> dict:
-        n = int(self.headers.get("Content-Length") or 0)
+        n = self._content_length()
         if n > 8_000_000:
             raise ApiError("Слишком большой запрос.", 413)
         raw = self.rfile.read(n) if n else b""
@@ -497,10 +542,15 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError("Некорректный JSON.")
         return v if isinstance(v, dict) else {}
 
-    def _auth(self) -> bool:
+    def _host_ok(self) -> bool:
+        """Host должен быть адресом самого приложения: иначе это DNS-rebinding со стороннего сайта."""
         host = (self.headers.get("Host") or "").lower()
         port = self.app.port
-        if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+        return host in (f"127.0.0.1:{port}", f"localhost:{port}")
+
+    def _auth(self) -> bool:
+        port = self.app.port
+        if not self._host_ok():
             return False
         origin = self.headers.get("Origin")
         if origin and origin not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
@@ -527,7 +577,10 @@ class Handler(BaseHTTPRequestHandler):
         if self._consumed:
             return
         self._consumed = True
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = self._content_length()
+        except ApiError:
+            return
         if n <= 0:
             return
         if n > 64_000_000:
@@ -553,6 +606,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             u = urlparse(self.path)
             path, q = u.path, parse_qs(u.query)
+            if method == "GET" and path in ("/", "/index.html", "/ping") and not self._host_ok():
+                return self._json({"error": "forbidden"}, 403)      # токен и путь к библиотеке — только своему окну
             if method == "GET" and path in ("/", "/index.html"):
                 return self._index()
             if method == "GET" and path.startswith("/ui/"):
@@ -597,7 +652,8 @@ class Handler(BaseHTTPRequestHandler):
         if not parts or parts[0] not in _FILE_DIRS:
             return self._json({"error": "not found"}, 404)
         f = (self.app.lib / rel).resolve()
-        if self.app.lib not in f.parents or not f.is_file():
+        top = (self.app.lib / parts[0]).resolve()          # «images/../library.db» не должен выходить из разрешённой папки
+        if self.app.lib not in f.parents or top not in f.parents or not f.is_file():
             return self._json({"error": "not found"}, 404)
         self._serve_file(f)
 
@@ -650,7 +706,7 @@ class Handler(BaseHTTPRequestHandler):
             iid = int(tail.split(".")[0])
         except ValueError:
             raise ApiError("bad id", 404)
-        size = int((q.get("s") or ["480"])[0] or 480)
+        size = _int_arg((q.get("s") or ["480"])[0] or 480, "размер миниатюры")
         f = self.app.thumb(iid, size)
         if f is None:
             return self._json({"error": "not found"}, 404)
@@ -686,6 +742,7 @@ class Handler(BaseHTTPRequestHandler):
                 if len(parts) >= 2:
                     try: bid = int(parts[1])
                     except ValueError: raise ApiError("Некорректный ID доски.")
+                    if not -2**63 <= bid < 2**63: raise ApiError("Некорректный ID доски.")
                     if len(parts) == 2 and method == "GET":
                         try: return self._json(reference_board_mod.board_data(conn, bid))
                         except KeyError as e: raise ApiError(str(e), 404)
@@ -709,12 +766,17 @@ class Handler(BaseHTTPRequestHandler):
                             if body.get("note"):
                                 iid = reference_board_mod.add_note(conn, bid, body.get("x",0), body.get("y",0), body.get("note_text",""))
                                 return self._json({"item_id": iid, **reference_board_mod.board_data(conn,bid)})
-                            added = reference_board_mod.add_items(conn, bid, body.get("image_ids") or [])
-                            return self._json({"added": added, **reference_board_mod.board_data(conn,bid)})
+                            ids = body.get("image_ids") or []
+                            added = reference_board_mod.add_items(conn, bid, ids)
+                            left = len(reference_board_mod.pending_images(conn, bid, ids))
+                            cut = {"truncated": True, "requested": len(added) + left,
+                                   "limit": reference_board_mod.ADD_LIMIT} if left else {}
+                            return self._json({"added": added, **cut, **reference_board_mod.board_data(conn,bid)})
                         except (KeyError, ValueError) as e: raise ApiError(str(e), 404 if isinstance(e,KeyError) else 400)
                     if len(parts) == 4 and parts[2] == "items":
                         try: item_id = int(parts[3])
                         except ValueError: raise ApiError("Некорректный ID элемента.")
+                        if not -2**63 <= item_id < 2**63: raise ApiError("Некорректный ID элемента.")
                         if method == "POST":
                             try:
                                 reference_board_mod.update_item(conn,bid,item_id,self._body())
@@ -867,12 +929,19 @@ class Handler(BaseHTTPRequestHandler):
                         raise ApiError(str(e))
                     return self._json({"task": task})
                 if len(parts) == 4 and parts[1] == "tasks" and parts[3] == "start" and method == "POST":
+                    task_id = _int_arg(parts[2])
                     try:
-                        return self._json(practice_mod.start_task(conn, int(parts[2])))
+                        return self._json(practice_mod.start_task(conn, task_id, self.app.lib))
+                    except ValueError as e:
+                        raise ApiError(str(e), 409)
+                if len(parts) == 4 and parts[1] == "tasks" and parts[3] == "rebuild" and method == "POST":
+                    task_id = _int_arg(parts[2])
+                    try:
+                        return self._json({"task": practice_mod.rebuild_task(conn, app.lib, task_id)})
                     except ValueError as e:
                         raise ApiError(str(e), 409)
                 if len(parts) == 3 and parts[1] == "tasks":
-                    task_id = int(parts[2])
+                    task_id = _int_arg(parts[2])
                     if method == "DELETE":
                         try:
                             practice_mod.delete_task(conn, task_id)
@@ -881,16 +950,19 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"ok": True})
                 if len(parts) == 4 and parts[1] == "sessions" and parts[3] == "heartbeat" and method == "POST":
                     body = self._body()
+                    sid = _int_arg(parts[2])
+                    rnd = _int_arg(body.get("current_round") or 1, "номер раунда")
+                    elapsed = body.get("elapsed_seconds")
+                    elapsed = _int_arg(elapsed, "параметр elapsed_seconds") if elapsed is not None else None
                     try:
-                        elapsed = body.get("elapsed_seconds")
-                        return self._json(practice_mod.heartbeat(conn, int(parts[2]), int(body.get("current_round") or 1),
-                                                                  int(elapsed) if elapsed is not None else None))
+                        return self._json(practice_mod.heartbeat(conn, sid, rnd, elapsed))
                     except ValueError as e:
                         raise ApiError(str(e), 409)
                 if len(parts) == 4 and parts[1] == "sessions" and parts[3] == "finish" and method == "POST":
                     body = self._body()
+                    sid = _int_arg(parts[2])
                     try:
-                        return self._json(practice_mod.finish_session(conn, int(parts[2]), bool(body.get("completed", True))))
+                        return self._json(practice_mod.finish_session(conn, sid, bool(body.get("completed", True))))
                     except ValueError as e:
                         raise ApiError(str(e), 409)
             finally:
@@ -908,25 +980,22 @@ class Handler(BaseHTTPRequestHandler):
 
         if head == "image" and len(parts) == 2:
             if method == "POST":
-                return self._image_edit(int(parts[1]), self._body())
+                return self._image_edit(_int_arg(parts[1]), self._body())
             if method == "DELETE":
-                return self._delete_images([int(parts[1])])
+                return self._delete_images([_int_arg(parts[1])])
         if head == "images" and parts[1:] == ["bulk"]:
             if method == "POST":
                 return self._bulk(self._body())
             if method == "DELETE":
-                try:
-                    ids = [int(x) for x in (self._body().get("ids") or [])][:5000]
-                except (TypeError, ValueError):
-                    raise ApiError("Некорректные номера картинок.")
-                return self._delete_images(ids)
+                ids, requested = _bulk_ids(self._body().get("ids"))
+                return self._delete_images(ids, requested)
 
         if head == "note" and len(parts) == 2 and method == "DELETE":
             if app.jobs.busy():
                 raise ApiError("Сейчас выполняется задача — дождитесь её окончания или остановите её.", 409)
             conn = app.conn()
             try:
-                result = db.delete_note(conn, int(parts[1]))
+                result = db.delete_note(conn, _int_arg(parts[1]))
                 if result is None:
                     raise ApiError("Конспект не найден.", 404)
                 # Устаревший markdown-файл не должен оставаться рядом с актуальной библиотекой.
@@ -947,7 +1016,7 @@ class Handler(BaseHTTPRequestHandler):
                         raise ApiError(str(e))
                     return self._json({"id": cid, "collections": db.collections_list(conn)})
                 if len(parts) == 2:
-                    cid = int(parts[1])
+                    cid = _int_arg(parts[1])
                     if method == "POST":
                         b = self._body()
                         db.collection_update(conn, cid, b.get("name"), b.get("color"))
@@ -958,7 +1027,7 @@ class Handler(BaseHTTPRequestHandler):
                 conn.close()
 
         if head == "book" and len(parts) == 2:
-            bid = int(parts[1])
+            bid = _int_arg(parts[1])
             conn = app.conn()
             try:
                 if method == "POST":
@@ -979,7 +1048,7 @@ class Handler(BaseHTTPRequestHandler):
                 conn.close()
 
         if head == "pages" and method == "GET":
-            return self._json(app.pages(int((q.get("book") or ["0"])[0] or 0), (q.get("lang") or [""])[0]))
+            return self._json(app.pages(_int_arg((q.get("book") or ["0"])[0] or 0, "номер книги"), (q.get("lang") or [""])[0]))
 
         if head == "jobs":
             if method == "POST" and len(parts) == 1:
@@ -991,21 +1060,20 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and len(parts) == 1:
                 return self._json({"jobs": app.jobs.list()})
             if method == "GET" and len(parts) == 2:
-                d = app.jobs.get(int(parts[1]), int((q.get("since") or ["0"])[0] or 0))
+                d = app.jobs.get(_int_arg(parts[1]), _int_arg((q.get("since") or ["0"])[0] or 0, "параметр since"))
                 if d is None:
                     raise ApiError("нет такой задачи", 404)
                 return self._json(d)
             if method == "POST" and len(parts) == 3 and parts[2] == "cancel":
-                return self._json({"ok": app.jobs.cancel(int(parts[1]))})
+                return self._json({"ok": app.jobs.cancel(_int_arg(parts[1]))})
             if method == "POST" and parts[1:] == ["clear"]:
                 app.jobs.clear_finished()
                 return self._json({"jobs": app.jobs.list()})
         raise ApiError("not found", 404)
 
     def _row_response(self, conn, ids: list[int]) -> dict:
-        rows = []
-        for i in ids:
-            rows += self.app.rows(conn, only_id=i)
+        by_id = {r["id"]: r for r in self.app.rows(conn, only_ids=ids)}      # один проход, а не rows() на каждый id
+        rows = [by_id[i] for i in ids if i in by_id]
         return {"rows": rows, "collections": db.collections_list(conn)}
 
     def _split_edit(self, b: dict) -> tuple[dict, dict]:
@@ -1026,7 +1094,7 @@ class Handler(BaseHTTPRequestHandler):
             user["remove_tags"] = [str(x) for x in b["remove_tags"]][:30]
         return cls, user
 
-    def _delete_images(self, ids: list[int]) -> None:
+    def _delete_images(self, ids: list[int], requested: int | None = None) -> None:
         if self.app.jobs.busy():
             raise ApiError("Сейчас выполняется задача — дождитесь её окончания или остановите её.", 409)
         if not ids:
@@ -1041,7 +1109,7 @@ class Handler(BaseHTTPRequestHandler):
                 groups = conn.execute("SELECT DISTINCT kind,key FROM notes").fetchall()
                 for row in groups:
                     notes_mod.refresh_markdown(conn, self.app.lib / "notes", row["kind"], row["key"])
-            return self._json({"ok": True, "deleted": deleted})
+            return self._json({"ok": True, "deleted": deleted, **_truncation_info(requested or len(ids))})
         finally:
             conn.close()
 
@@ -1057,7 +1125,7 @@ class Handler(BaseHTTPRequestHandler):
             if user:
                 db.set_user(conn, [iid], **user)
             if "collections" in b and isinstance(b["collections"], list):          # полный список подборок картинки
-                want = {int(x) for x in b["collections"]}
+                want = {_int_arg(x, "номер подборки") for x in b["collections"]}
                 have = set(db.collection_members(conn).get(iid, []))
                 for cid in want - have:
                     db.collection_set(conn, cid, [iid], True)
@@ -1068,10 +1136,7 @@ class Handler(BaseHTTPRequestHandler):
             conn.close()
 
     def _bulk(self, b: dict) -> None:
-        try:
-            ids = [int(x) for x in (b.get("ids") or [])][:5000]
-        except (TypeError, ValueError):
-            raise ApiError("Некорректные номера картинок.")
+        ids, requested = _bulk_ids(b.get("ids"))
         if not ids:
             raise ApiError("Ничего не выбрано.")
         conn = self.app.conn()
@@ -1089,7 +1154,7 @@ class Handler(BaseHTTPRequestHandler):
                     db.collection_set(conn, int(col["id"]), ids, bool(col.get("add", True)))
                 except ValueError as e:
                     raise ApiError(str(e))
-            self._json(self._row_response(conn, ids))
+            self._json({**self._row_response(conn, ids), **_truncation_info(requested)})
         finally:
             conn.close()
 
@@ -1097,7 +1162,7 @@ class Handler(BaseHTTPRequestHandler):
         name = re.sub(r"[^\w.\- ()]+", "_", (q.get("name") or ["book.pdf"])[0], flags=re.U).strip() or "book.pdf"
         if not name.lower().endswith(".pdf"):
             raise ApiError("Нужен PDF-файл.")
-        n = int(self.headers.get("Content-Length") or 0)
+        n = self._content_length()
         if n <= 0:
             raise ApiError("Пустой файл.")
         dst = self.app.lib / "pdfs" / name
@@ -1130,7 +1195,7 @@ class Handler(BaseHTTPRequestHandler):
         elif what == "book":
             conn = app.conn()
             try:
-                r = conn.execute("SELECT path FROM books WHERE id=?", (int(b.get("id") or 0),)).fetchone()
+                r = conn.execute("SELECT path FROM books WHERE id=?", (_int_arg(b.get("id") or 0, "номер книги"),)).fetchone()
             finally:
                 conn.close()
             if r is None or not r["path"] or not Path(r["path"]).exists():

@@ -563,6 +563,7 @@ async function editRows(ids, patch, extra) {
   try {
     const d = ids.length === 1 && !extra ? await post('image/' + ids[0], patch) : await post('images/bulk', Object.assign({ids}, patch, extra || {}));
     applyRows(d.rows, d.collections);
+    if (d.truncated) toast(t('bulk_limit_warn', (d.rows || []).length, d.requested, d.limit), 'warn');
     const reFilter = anyFilter() || S.sort !== 'page';
     if (reFilter && Object.keys(patch).some(k => k !== 'note')) { renderLibraryKeepSel(); } else ids.forEach(updateTile);
     renderSide(); renderInsp(); renderStatus();
@@ -640,10 +641,10 @@ function hideMenu() { $('#ctx').innerHTML = ''; S.menuItems = null; }
 function toast(msg, kind, action) {
   const el = document.createElement('div');
   el.className = 'toast ' + (kind || 'ok');
-  el.innerHTML = ic(kind === 'err' ? 'alert' : 'check', 16) + '<span>' + esc(msg) + '</span>' + (action ? '<span class="lnk" data-toast-act="1">' + esc(action.label) + '</span>' : '');
+  el.innerHTML = ic(kind === 'err' || kind === 'warn' ? 'alert' : 'check', 16) + '<span>' + esc(msg) + '</span>' + (action ? '<span class="lnk" data-toast-act="1">' + esc(action.label) + '</span>' : '');
   if (action) el.querySelector('[data-toast-act]').addEventListener('click', () => { action.fn(); el.remove(); });
   $('#toasts').appendChild(el);
-  setTimeout(() => el.remove(), kind === 'err' ? 7000 : 4200);
+  setTimeout(() => el.remove(), kind === 'err' || kind === 'warn' ? 7000 : 4200);
 }
 
 /* ------------------------------------------------------------------ общий рендер */

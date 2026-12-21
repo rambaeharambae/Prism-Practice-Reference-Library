@@ -195,7 +195,7 @@ def analyze_book(conn, client: LMStudio, book, args, first: int, last: int) -> b
     if send:
         with Pool(workers) as ex:
             futures = [ex.submit(work, r) for r in send]
-            for k, fut in enumerate(iter_done(futures), 1):
+            for k, fut in enumerate(iter_done(futures, shield=True), 1):
                 r, res, meta, err = fut.result()
                 if isinstance(err, LMStudioUnavailable):
                     log(f"\n{err}\nПрогресс сохранён — запустите команду ещё раз, и разметка продолжится.")
@@ -278,7 +278,7 @@ def fill_expressions(conn, client: LMStudio, book_id: int | None, args) -> int:
     n = 0
     with Pool(workers) as ex:
         futures = [ex.submit(work, r) for r in cand]
-        for fut in iter_done(futures):
+        for fut in iter_done(futures, shield=True):
             r, res, err = fut.result()
             if isinstance(err, LMStudioUnavailable):
                 log(f"\n{err}")
@@ -336,7 +336,7 @@ def fill_book_notes(conn, client: LMStudio, book_id: int | None, args) -> int:
     n = 0
     with Pool(workers) as ex:
         futures = [ex.submit(work, b) for b in batches]
-        for fut in iter_done(futures):
+        for fut in iter_done(futures, shield=True):
             batch, res, err = fut.result()
             if isinstance(err, LMStudioUnavailable):
                 log(f"\n{err}")
@@ -346,7 +346,7 @@ def fill_book_notes(conn, client: LMStudio, book_id: int | None, args) -> int:
             if err is not None:
                 continue
             got = {int(it["id"]): str(it.get("book_note") or "").strip()[:400]
-                   for it in (res.get("items") or []) if isinstance(it, dict) and str(it.get("id", "")).isdigit()}
+                   for it in (res.get("items") or []) if isinstance(it, dict) and str(it.get("id", "")).isdecimal() and str(it.get("id", "")).isascii()}
             for r in batch:
                 if r["id"] in got:
                     conn.execute("UPDATE images SET book_note=? WHERE id=?", (got[r["id"]], r["id"]))

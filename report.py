@@ -24,19 +24,37 @@ from library_db import jl
 from notes import load_notes
 
 
-def _rows(conn, only_book: int | None = None, only_id: int | None = None) -> list[dict]:
+def _rows(conn, only_book: int | None = None, only_id: int | None = None, only_ids=None) -> list[dict]:
+    """Строки карточек. only_ids — набор номеров за один проход (без повторного чтения таблиц на каждый id)."""
+    if only_ids is not None or only_id is not None:
+        ids = sorted({int(i) for i in (only_ids if only_ids is not None else [only_id])})
+        out: list[dict] = []
+        for k in range(0, len(ids), 400):
+            out += _rows_query(conn, only_book, ids[k:k + 400])
+        if len(ids) > 400:
+            out.sort(key=lambda r: (r["bookTitle"], r["page"], r["id"]))
+        return out
+    return _rows_query(conn, only_book, None)
+
+
+def _rows_query(conn, only_book: int | None, ids: list[int] | None) -> list[dict]:
     where, params = [], []
     if only_book:
         where.append("i.book_id=?")
         params.append(only_book)
-    if only_id:
-        where.append("i.id=?")
-        params.append(only_id)
+    if ids is not None:
+        where.append(f"i.id IN ({','.join('?' * len(ids))})")
+        params += ids
     sql = ("SELECT i.*, b.title AS book_title FROM images i JOIN books b ON b.id=i.book_id "
            + ("WHERE " + " AND ".join(where) + " " if where else "") + "ORDER BY b.title, i.page, i.id")
     cur = conn.execute(sql, params)
     trmap: dict[int, dict] = {}
-    for t in conn.execute("SELECT ref_id, lang, body FROM translations WHERE kind='image'"):
+    tr_sql = "SELECT ref_id, lang, body FROM translations WHERE kind='image'"
+    tr_params: list[int] = []
+    if ids is not None:
+        tr_sql += f" AND ref_id IN ({','.join('?' * len(ids))})"
+        tr_params = ids
+    for t in conn.execute(tr_sql, tr_params):
         try:
             trmap.setdefault(t["ref_id"], {})[t["lang"]] = json.loads(t["body"])
         except (TypeError, ValueError):
@@ -90,7 +108,9 @@ def build_report(conn, out_dir: Path, current_book: int | None = None, lang: str
         "lang": lang if lang in ("ru", "en", "zh") else "ru",
         "key": hashlib.md5(str(Path(out_dir).resolve()).encode("utf-8")).hexdigest()[:10],
     }
-    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    # «<» — только внутри JSON-строк, поэтому \u003c безопасно; одного «</» мало: «<!--<script>» в подписи книги
+    # переводит HTML-парсер в «двойное экранирование», и весь основной скрипт страницы уходит внутрь блока данных
+    payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     path = Path(out_dir) / "report.html"
     path.write_text(_TEMPLATE.replace("__DATA__", payload), encoding="utf-8")
     return path

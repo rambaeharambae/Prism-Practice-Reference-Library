@@ -17,6 +17,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import defaultdict
@@ -239,12 +240,18 @@ _STRICT_NOTE = (" IMPORTANT: your previous answer mixed in another language. Wri
                 "Chinese, English or any other language unless {lang} is that language.")
 
 
+def _list(v) -> list:
+    """Модель иногда отдаёт число или строку вместо массива — это не должно ронять разбор."""
+    return v if isinstance(v, list) else []
+
+
 def _parse(res: dict) -> dict:
     return {
-        "points": [{"text": str(p.get("text", "")).strip(), "pages": [int(x) for x in (p.get("pages") or []) if str(x).isdigit()]}
-                   for p in (res.get("points") or []) if isinstance(p, dict) and str(p.get("text", "")).strip()][:10],
-        "mistakes": [str(x).strip() for x in (res.get("mistakes") or []) if str(x).strip()][:6],
-        "checklist": [str(x).strip() for x in (res.get("checklist") or []) if str(x).strip()][:7],
+        "points": [{"text": str(p.get("text", "")).strip(),
+                    "pages": [int(x) for x in _list(p.get("pages")) if str(x).isdecimal() and str(x).isascii()]}
+                   for p in _list(res.get("points")) if isinstance(p, dict) and str(p.get("text", "")).strip()][:10],
+        "mistakes": [str(x).strip() for x in _list(res.get("mistakes")) if str(x).strip()][:6],
+        "checklist": [str(x).strip() for x in _list(res.get("checklist")) if str(x).strip()][:7],
     }
 
 
@@ -371,6 +378,8 @@ def refresh_markdown(conn, out_dir: Path, kind: str, key: str) -> None:
     rows = conn.execute("SELECT n.*, b.title AS book_title FROM notes n JOIN books b ON b.id=n.book_id "
                         "WHERE n.kind=? AND n.key=? ORDER BY n.created DESC", (kind, key)).fetchall()
     fn = re.sub(r"[^\w\-]+", "_", key, flags=re.U).strip("_") or "notes"
+    if len(fn) > 80:                                   # длинное название главы: иначе «File name too long» (Windows — уже при 260 в пути)
+        fn = fn[:80] + "_" + hashlib.md5(key.encode("utf-8")).hexdigest()[:6]
     path = out_dir / f"{kind}_{fn}.md"
     if not rows:
         path.unlink(missing_ok=True)
@@ -382,6 +391,8 @@ def refresh_markdown(conn, out_dir: Path, kind: str, key: str) -> None:
         try:
             body = json.loads(r["body"])
         except (TypeError, ValueError):
+            continue
+        if not isinstance(body, dict):
             continue
         pages = sorted({int(p) for pt in body.get("points", []) for p in (pt.get("pages") or [])})
         if not pages:
@@ -413,6 +424,8 @@ def load_notes(conn) -> list[dict]:
         try:
             body = json.loads(r["body"])
         except (TypeError, ValueError):
+            continue
+        if not isinstance(body, dict):                  # повреждённая запись не должна ломать всю библиотеку и отчёт
             continue
         out.append({"id": r["id"], "kind": r["kind"], "key": r["key"], "book": r["book_id"], "bookTitle": r["book_title"],
                     "lang": r["lang"], "title": r["title"], "pages": db.jl(r["pages"]),

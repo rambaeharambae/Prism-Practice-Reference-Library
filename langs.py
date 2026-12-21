@@ -45,7 +45,7 @@ RTL = {"ar", "he", "fa"}
 
 def resolve(value: str | None) -> tuple[str, str]:
     """('zh', 'Simplified Chinese') по любому написанию. Неизвестное название передаётся модели как есть."""
-    raw = (value or "ru").strip()
+    raw = (value or "ru").strip() or "ru"                    # строка из одних пробелов — как пустая
     key = raw.lower()
     if key in LANG_NAMES:
         return key, LANG_NAMES[key]

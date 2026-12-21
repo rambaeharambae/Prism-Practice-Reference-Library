@@ -642,7 +642,7 @@ def normalize(res: dict) -> dict:
     if res.get("difficulty") not in (None, ""):
         try:
             diff = min(3, max(1, int(res.get("difficulty"))))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):      # OverflowError: модель вернула 1e999 / Infinity
             diff = None
     try:
         conf = float(res.get("confidence", 0.5))

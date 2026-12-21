@@ -661,9 +661,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     g = ap.add_argument_group("анализ моделью")
     g.add_argument("--no-llm", action="store_true", help="без модели: структура и грубая разметка по словам")
-    g.add_argument("--level", choices=["fast", "medium", "full"], default="medium",
+    g.add_argument("--level", choices=["fast", "medium", "full"], default=None,
                    help="fast — только категории (самый быстрый); medium — + техника, сложность, короткое описание "
-                        "и слова; full — + подробное описание и «на что смотреть». По умолчанию medium")
+                        "и слова; full — + подробное описание и «на что смотреть». По умолчанию medium. Для книги, "
+                        "которая уже в библиотеке, вместе с --translate-cards-to уровень нужно задать явно, иначе "
+                        "картинки не дорабатываются и выполняется только перевод карточек")
     g.add_argument("--workers", type=int, help="параллельных запросов к модели (по умолчанию 2; 3–4 быстрее, если в "
                                                "LM Studio включены параллельные предсказания)")
     g.add_argument("--text-lang", default="ru", metavar="ЯЗЫК",
@@ -760,7 +762,8 @@ def _main(argv: list[str] | None = None, from_app: bool = False) -> int:
                 pass
     ap = build_parser()
     args = ap.parse_args(argv)
-    args.level = tx.LEVEL_NAMES[args.level]
+    args.level_explicit = args.level is not None            # уровень выбрал пользователь, а не подставлен по умолчанию
+    args.level = tx.LEVEL_NAMES[args.level or "medium"]
     if args.jobs is None:
         args.jobs = min(4, os.cpu_count() or 1)
     if args.workers is not None and args.workers < 1:
@@ -803,8 +806,13 @@ def _run(args, conn, out_dir: Path) -> int:
             raise SystemExit(f"Файл не найден: {pdf_path}")
         sha = file_sha1(pdf_path)
         row = conn.execute("SELECT * FROM books WHERE sha1=?", (sha,)).fetchone()
-        with pdfplumber.open(str(pdf_path)) as _pl:
-            n_pages = len(_pl.pages)
+        try:
+            with pdfplumber.open(str(pdf_path)) as _pl:
+                n_pages = len(_pl.pages)
+        except Exception as e:                                   # noqa: BLE001 — битый, не-PDF или запароленный файл
+            detail = type(e).__name__ + (f": {e}" if str(e) else "")
+            raise SystemExit(f"Не удалось открыть PDF «{pdf_path.name}»: файл повреждён, это не PDF или он защищён "
+                             f"паролем ({detail[:120]})") from None
         if row is None:
             conn.execute("INSERT INTO books(sha1,title,path,pages,imported_at) VALUES(?,?,?,?,?)",
                          (sha, args.title or pdf_path.stem, str(pdf_path.resolve()), n_pages,
@@ -813,6 +821,8 @@ def _run(args, conn, out_dir: Path) -> int:
         else:
             if args.title:
                 conn.execute("UPDATE books SET title=? WHERE id=?", (args.title, row["id"]))
+            if not (row["path"] and Path(row["path"]).is_file()):         # файл переехал: храним путь, по которому PDF реально лежит
+                conn.execute("UPDATE books SET path=? WHERE id=?", (str(pdf_path.resolve()), row["id"]))
             conn.commit()
         book = conn.execute("SELECT * FROM books WHERE sha1=?", (sha,)).fetchone()
     elif args.book_id:
@@ -835,9 +845,16 @@ def _run(args, conn, out_dir: Path) -> int:
         log(f"Книга: «{book['title']}», страниц: {book['pages']}.")
 
         # Книга уже в библиотеке, а просят конспект/перевод — картинки заново не извлекаем и не размечаем
+        # Перевод карточек без явного --level не должен молча запускать дообработку картинок на уровне по умолчанию:
+        # дообработка — осознанный выбор пользователя (--level fast|medium|full).
+        translate_only = bool(args.translate_cards_to) and not args.level_explicit and not args.pdf and not args.reanalyze
         maintenance = (row is not None and not args.reimport
-                       and bool(args.notes or args.chapter or args.translate or args.fill_expressions or args.fill_book_notes))
-        if maintenance:
+                       and bool(args.notes or args.chapter or args.translate or args.fill_expressions or args.fill_book_notes
+                                or translate_only))
+        if maintenance and translate_only and not (args.notes or args.chapter or args.translate or args.fill_expressions
+                                                   or args.fill_book_notes):
+            log("Уровень разметки не выбран (--level): картинки не дорабатываю, перевожу только карточки.")
+        elif maintenance:
             log("Книга уже в библиотеке: извлечение и разметку пропускаю (чтобы выполнить их снова — добавьте --reimport).")
 
         can_extract = pdf_path is not None and (args.pdf or args.reimport) and not args.skip_extract and not maintenance
@@ -922,7 +939,7 @@ def _run(args, conn, out_dir: Path) -> int:
     # report.html собирается по запросу (--report) и сам обновляется после действий, которые меняют библиотеку
     # (конспекты, переводы, правки, заметки), если отчёт уже есть
     changed = bool(args.pdf or args.notes or args.chapter or args.translate or args.apply_corrections
-                   or args.fill_expressions or args.fill_book_notes)
+                   or args.fill_expressions or args.fill_book_notes or args.translate_cards_to)
     if args.report or (changed and (out_dir / "report.html").exists()):
         from report import build_report
         p = build_report(conn, out_dir, book["id"] if book else None, args.report_lang)

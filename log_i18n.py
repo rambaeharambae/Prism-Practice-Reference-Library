@@ -25,6 +25,12 @@ _rule(r"Отменено до запуска\.", "Cancelled before start.", "启
 _rule(r"Остановлено пользователем\. Всё, что уже сохранено, остаётся в библиотеке\.",
       "Stopped by the user. Everything already saved remains in the library.", "用户已停止任务。已保存的内容仍保留在资料库中。")
 _rule(r"Готово\.", "Done.", "已完成。")
+_rule(r"Уровень разметки не выбран \(--level\): картинки не дорабатываю, перевожу только карточки\.",
+      "No analysis level selected (--level): not reprocessing images, translating cards only.",
+      "未选择分析级别（--level）：不重新处理图片，仅翻译卡片。")
+_rule(r"Не удалось открыть PDF «(?P<f>.+)»: файл повреждён, это не PDF или он защищён паролем(?: \((?P<d>.*)\))?",
+      lambda m: f"Could not open PDF “{m['f']}”: the file is damaged, is not a PDF, or is password-protected" + (f" ({m['d']})" if m['d'] else ""),
+      lambda m: f"无法打开 PDF「{m['f']}」：文件已损坏、不是 PDF 或受密码保护" + (f"（{m['d']}）" if m['d'] else ""))
 _rule(r"Ошибка: (?P<x>.*)", lambda m: f"Error: {translate_error(m['x'], 'en')}",
       lambda m: f"错误：{translate_error(m['x'], 'zh')}")
 _rule(r"код завершения (?P<x>\d+)", lambda m: f"exit code {m['x']}", lambda m: f"退出代码 {m['x']}")
@@ -595,6 +601,9 @@ def translate_error(text: str, lang: str) -> str:
         (r"Сервер отклонил запрос: (.*)",
          lambda m: f"The server rejected the request: {m[1]}",
          lambda m: f"服务器拒绝了请求：{m[1]}"),
+        (r"Не удалось открыть PDF «(?P<f>.+)»: файл повреждён, это не PDF или он защищён паролем(?: \((?P<d>.*)\))?",
+         lambda m: f"Could not open PDF “{m['f']}”: the file is damaged, is not a PDF, or is password-protected" + (f" ({m['d']})" if m['d'] else ""),
+         lambda m: f"无法打开 PDF「{m['f']}」：文件已损坏、不是 PDF 或受密码保护" + (f"（{m['d']}）" if m['d'] else "")),
         (r"Embedding-запрос отклонён: (.*)",
          lambda m: f"Embedding request rejected: {m[1]}",
          lambda m: f"Embedding 请求被拒绝：{m[1]}"),

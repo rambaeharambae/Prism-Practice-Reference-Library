@@ -77,7 +77,7 @@ tw_hint:'Страницы — прямо на картинках или текс
 ui_language:'Язык интерфейса', unfavorite:'Убрать из избранного', unusable:'Не годится как референс', upload_failed:'Не удалось загрузить файл', uploading:'Загрузка файла…',
 usable:'Годится как референс', welcome_text:'Превратите PDF-книги по рисованию в библиотеку референсов: картинки, теги, цвета, эмоции, конспекты и перевод.',
 
-delete_image:'Удалить изображение', delete_images:'Удалить изображения', delete_image_q:'Удалить это изображение из библиотеки? Файл будет удалён с диска.', delete_images_q:'Удалить выбранные изображения ({0}) из библиотеки? Файлы будут удалены с диска.', images_deleted:'Удалено изображений: {0}',
+delete_image:'Удалить изображение', delete_images:'Удалить изображения', delete_image_q:'Удалить это изображение из библиотеки? Файл будет удалён с диска.', delete_images_q:'Удалить выбранные изображения ({0}) из библиотеки? Файлы будут удалены с диска.', images_deleted:'Удалено изображений: {0}', bulk_limit_warn:'Обработано {0} из {1}: за один раз — не больше {2} картинок. Повторите действие для остальных.', bulk_limit_delete_note:'За один раз удаляется не более {0} картинок — остальные останутся выбранными.',
 resume_book:'Продолжить импорт и анализ', translate_cards_after_import:'Переводить подписи и описания после импорта', translate_cards_after_import_hint:'Автоматически перевести поля карточек (например, «В книге» и «На что обратить внимание») на язык интерфейса. Требуется подключённая языковая модель.',
 note_delete:'Удалить конспект', note_delete_q:'Удалить конспект «{0}» для книги «{1}» вместе со всеми его языковыми версиями?', note_deleted:'Конспект удалён',
 ocr_recheck:'Проверить OCR сейчас', ocr_checking:'Проверка OCR…', about:'О программе', about_developer:'Разработчик логики и тестировщик', about_development:'Разработка и код', about_contact:'Контакт', about_website:'Сайт', about_description:'Описание', about_license:'Лицензия', python_executable:'Интерпретатор Python', about_edit_hint:'.', version:'Версия',
@@ -158,7 +158,7 @@ tw_hint:'Pages — on the images or as text; card texts and notes — so the int
 ui_language:'Interface language', unfavorite:'Remove from favorites', unusable:'Not usable as reference', upload_failed:'Upload failed', uploading:'Uploading…',
 usable:'Usable as reference', welcome_text:'Turn drawing PDFs into a reference library: images, tags, colors, expressions, notes and translation.',
 
-delete_image:'Delete image', delete_images:'Delete images', delete_image_q:'Remove this image from the library? Its file will be deleted from disk.', delete_images_q:'Remove the {0} selected images from the library? Their files will be deleted from disk.', images_deleted:'Images deleted: {0}',
+delete_image:'Delete image', delete_images:'Delete images', delete_image_q:'Remove this image from the library? Its file will be deleted from disk.', delete_images_q:'Remove the {0} selected images from the library? Their files will be deleted from disk.', images_deleted:'Images deleted: {0}', bulk_limit_warn:'Processed {0} of {1}: at most {2} images at a time. Repeat the action for the rest.', bulk_limit_delete_note:'At most {0} images are deleted at a time — the rest stay selected.',
 resume_book:'Resume import and analysis', translate_cards_after_import:'Translate captions and descriptions after import', translate_cards_after_import_hint:'Automatically translate card fields (such as “In the book” and “What to pay attention to”) into the interface language. A language model connection is required.',
 note_delete:'Delete note', note_delete_q:'Delete the note “{0}” for “{1}”, including all language versions?', note_deleted:'Note deleted',
 ocr_recheck:'Recheck OCR now', ocr_checking:'Checking OCR…', about:'About', about_developer:'Logic developer and tester', about_development:'Development and code', about_contact:'Contact', about_website:'Website', about_description:'Description', about_license:'License', python_executable:'Python interpreter', about_edit_hint:'Edit these details manually in about.py in the Prism Practice folder. Fill in the ABOUT values: developer, development, contact, website, description and license.', version:'Version',
@@ -239,7 +239,7 @@ tw_hint:'页面：直接改图或输出文本；卡片文字与笔记：让该�
 ui_language:'界面语言', unfavorite:'取消收藏', unusable:'不可用作参考', upload_failed:'上传失败', uploading:'正在上传…',
 usable:'可用作参考', welcome_text:'把绘画类 PDF 变成参考图资料库：图片、标签、颜色、表情、笔记与翻译。',
 
-delete_image:'删除图片', delete_images:'删除图片', delete_image_q:'确定从资料库中删除这张图片吗？对应文件也会从磁盘删除。', delete_images_q:'确定从资料库中删除所选的 {0} 张图片吗？对应文件也会从磁盘删除。', images_deleted:'已删除图片：{0}',
+delete_image:'删除图片', delete_images:'删除图片', delete_image_q:'确定从资料库中删除这张图片吗？对应文件也会从磁盘删除。', delete_images_q:'确定从资料库中删除所选的 {0} 张图片吗？对应文件也会从磁盘删除。', images_deleted:'已删除图片：{0}', bulk_limit_warn:'已处理 {0} / {1}：一次最多处理 {2} 张图片，请对其余图片重复操作。', bulk_limit_delete_note:'一次最多删除 {0} 张图片，其余图片仍保持选中。',
 resume_book:'继续导入与分析', translate_cards_after_import:'导入后翻译图注和描述', translate_cards_after_import_hint:'自动将卡片字段（例如“书中说明”和“观察要点”）翻译成当前界面语言。需要连接语言模型。',
 note_delete:'删除笔记', note_delete_q:'确定删除《{1}》中的笔记“{0}”及其所有语言版本吗？', note_deleted:'笔记已删除',
 ocr_recheck:'立即重新检测 OCR', ocr_checking:'正在检测 OCR…', about:'关于', about_developer:'逻辑开发与测试', about_development:'开发与代码', about_contact:'联系方式', about_website:'网站', about_description:'简介', about_license:'许可证', python_executable:'Python 解释器', about_edit_hint:'可在 Prism Practice 文件夹中的 about.py 文件里手动修改这些信息。请填写 ABOUT 中的 developer、development、contact、website、description 和 license。', version:'版本',
@@ -275,7 +275,7 @@ Object.assign(I18N.en, {
 Object.assign(I18N.zh, {
  tab_duplicates:'相似图片', dup_kicker:'资料库管理', dup_title:'相似图片与智能合并',
  dup_find:'查找相似图片', dup_intro:'搜索会比较图片的 64 位视觉指纹。扫描在后台运行，结果按页加载。仅允许合并同一本书中的图片。',
- dup_threshold:'相似度阈值', dup_threshold_help:'该接口中的数值对应于 64 位 dHash 的汉明距离：1.0 对应最多 8 个不同位；0.1 对应大约 1 个不同位；2.0 对应最多 16 个不同位。对于标准搜索，建议从 0.1 到 1.0 之间的值开始。阈值越高，候选结果越多，但误报的风险也越高。', dup_threshold_invalid:'请输入 0.1 至 2.0 之间的数值，步长为 0.1。',
+ dup_threshold:'相似度阈值', dup_threshold_help:'该数值会换算为 64 位 dHash 的汉明距离：1.0 对应 8 个不同位；0.1 约对应 1 个不同位；2.0 最多对应 16 个不同位。常规搜索建议从 0.1 到 1.0 之间开始。阈值越高，候选结果越多，但误匹配的风险也越高。', dup_threshold_invalid:'请输入 0.1 至 2.0 之间的数值，步长为 0.1。',
  dup_scan:'扫描', dup_press_find:'点击“查找相似图片”以启动后台搜索。', dup_wide_radius_warning:'高于 1.0 的值允许更大差异，也会增加误匹配风险。',
  dup_status_queued:'排队中', dup_status_running:'运行中', dup_status_done:'已完成', dup_status_error:'出错', dup_status_cancelled:'已取消', dup_status_interrupted:'已中断', dup_stage_queue:'排队中', dup_stage_prepare:'正在准备索引', dup_stage_index:'正在建立索引', dup_stage_read:'正在读取索引', dup_stage_match:'正在匹配哈希', dup_stage_quality:'正在评估匹配组', dup_stage_done:'已完成', dup_stage_cancelled:'已取消', dup_stage_error:'出错', dup_stage_resume:'已重新加入队列',
  dup_search_number:'搜索 #{0}', dup_cancel:'取消搜索', dup_retry:'重新搜索', dup_owned_elsewhere:'此任务正在应用的另一个实例中运行。',

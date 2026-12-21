@@ -60,21 +60,35 @@ def board_data(conn, board_id):
       LEFT JOIN books bo ON bo.id=im.book_id WHERE i.board_id=? ORDER BY i.z,i.id""",(board_id,)).fetchall()
     return {"board":dict(b),"items":[dict(r) for r in items]}
 
+ADD_LIMIT = 500      # новых картинок за один запрос; остаток добавляется повтором того же действия
+
+
+def pending_images(conn, board_id, image_ids):
+    """Картинки из запроса, которые есть в библиотеке и ещё не лежат на доске (в порядке запроса)."""
+    if not isinstance(image_ids, (list, tuple)): raise ValueError("Не выбраны изображения.")
+    clean={}
+    for raw in image_ids:
+        try: iid=int(raw)
+        except (TypeError,ValueError,OverflowError): continue
+        if 0<iid<2**63: clean[iid]=None
+    if not clean: raise ValueError("Не выбраны изображения.")
+    ids=list(clean)
+    valid=set()
+    for i in range(0,len(ids),500):                       # не упереться в лимит переменных SQLite
+        chunk=ids[i:i+500]
+        valid.update(r[0] for r in conn.execute("SELECT id FROM images WHERE id IN (%s)" % ",".join("?"*len(chunk)),chunk))
+    if not valid: raise ValueError("Изображения не найдены в библиотеке.")
+    present={r[0] for r in conn.execute("SELECT image_id FROM reference_board_items WHERE board_id=? AND image_id IS NOT NULL",(board_id,))}
+    return [i for i in ids if i in valid and i not in present]
+
+
 def add_items(conn, board_id, image_ids):
     if conn.execute("SELECT 1 FROM reference_boards WHERE id=?",(board_id,)).fetchone() is None:
         raise KeyError("Доска не найдена.")
-    clean=[]
-    for raw in image_ids[:500]:
-        try: iid=int(raw)
-        except (TypeError,ValueError): continue
-        if iid>0 and iid not in clean: clean.append(iid)
-    if not clean: raise ValueError("Не выбраны изображения.")
-    valid={r[0] for r in conn.execute("SELECT id FROM images WHERE id IN (%s)" % ",".join("?"*len(clean)),clean)}
-    if not valid: raise ValueError("Изображения не найдены в библиотеке.")
+    clean=pending_images(conn,board_id,image_ids)[:ADD_LIMIT]
     maxz=conn.execute("SELECT COALESCE(MAX(z),0) FROM reference_board_items WHERE board_id=?",(board_id,)).fetchone()[0]
     added=[]
     for iid in clean:
-        if iid not in valid: continue
         cur=conn.execute("""INSERT OR IGNORE INTO reference_board_items(board_id,image_id,x,y,w,z)
           VALUES(?,?,?, ?,240,?)""",(board_id,iid,(len(added)%4)*270,(len(added)//4)*300,maxz+len(added)+1))
         if cur.rowcount: added.append(iid)
@@ -103,7 +117,7 @@ def update_item(conn, board_id, item_id, payload):
     for key,(lo,hi) in allowed.items():
         if key in payload:
             try: value=float(payload[key])
-            except (TypeError,ValueError): raise ValueError("Некорректное положение элемента.")
+            except (TypeError,ValueError,OverflowError): raise ValueError("Некорректное положение элемента.")
             if not math.isfinite(value) or not lo<=value<=hi: raise ValueError("Значение элемента вне допустимого диапазона.")
             sets.append(key+"=?"); vals.append(value)
     for key in ("mirror", "grayscale", "original_size"):
@@ -123,7 +137,7 @@ def add_note(conn, board_id, x=0, y=0, text=""):
     if conn.execute("SELECT 1 FROM reference_boards WHERE id=?",(board_id,)).fetchone() is None: raise KeyError("Доска не найдена.")
     try:
         x, y = float(x), float(y)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError("Некорректное положение заметки.")
     if not (math.isfinite(x) and math.isfinite(y) and -100000 <= x <= 100000 and -100000 <= y <= 100000):
         raise ValueError("Положение заметки вне допустимых границ.")
@@ -142,18 +156,21 @@ def restore_item(conn, board_id, item):
     """Restore a previously removed board item from a client-held snapshot."""
     if conn.execute("SELECT 1 FROM reference_boards WHERE id=?", (board_id,)).fetchone() is None:
         raise KeyError("Доска не найдена.")
+    if not isinstance(item, dict):
+        raise ValueError("Некорректные данные элемента.")
     item_type = str(item.get("item_type") or "image")
     if item_type not in ("image", "note"):
         raise ValueError("Некорректный тип элемента.")
     image_id = item.get("image_id") if item_type == "image" else None
     if item_type == "image":
         try: image_id = int(image_id)
-        except (TypeError, ValueError): raise ValueError("Исходное изображение недоступно.")
+        except (TypeError, ValueError, OverflowError): raise ValueError("Исходное изображение недоступно.")
+        if not 0 < image_id < 2**63: raise ValueError("Исходное изображение недоступно.")
         if not conn.execute("SELECT 1 FROM images WHERE id=?", (image_id,)).fetchone():
             raise ValueError("Исходное изображение больше не существует в библиотеке.")
     def number(key, default, lo, hi):
         try: value = float(item.get(key, default))
-        except (TypeError, ValueError): raise ValueError("Некорректные данные элемента.")
+        except (TypeError, ValueError, OverflowError): raise ValueError("Некорректные данные элемента.")
         if not math.isfinite(value) or not lo <= value <= hi:
             raise ValueError("Данные элемента вне допустимого диапазона.")
         return value
@@ -184,6 +201,18 @@ def restore_item(conn, board_id, item):
     conn.execute("UPDATE reference_boards SET updated=CURRENT_TIMESTAMP WHERE id=?", (board_id,))
     conn.commit()
     return restored_id
+
+
+def transfer_image(conn, source_id, keeper_id):
+    """При объединении дублей переносит ссылки досок на оставшуюся картинку; возвращает прежние элементы (для архива).
+    Работает внутри транзакции вызывающего и сам не коммитит."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='reference_board_items'").fetchone():
+        return []
+    rows = [dict(r) for r in conn.execute("SELECT * FROM reference_board_items WHERE image_id=?", (source_id,))]
+    # на доске, где оставшаяся картинка уже есть, вторая ссылка не создаётся
+    conn.execute("UPDATE OR IGNORE reference_board_items SET image_id=? WHERE image_id=?", (keeper_id, source_id))
+    conn.execute("DELETE FROM reference_board_items WHERE image_id=?", (source_id,))
+    return rows
 
 
 def delete_board(conn, board_id):

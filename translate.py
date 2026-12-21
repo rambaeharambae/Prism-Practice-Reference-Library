@@ -54,21 +54,34 @@ def _now() -> str:
 
 
 # ======================================================== защита от зацикливания
+MAX_SAME_LINES = 4          # столько одинаковых строк подряд (со словами) считаем нормой; больше — зацикливание, остаётся две
 _LOOP_RE = re.compile(r"(?s)(.{1,60}?)(?:[\s,.;:/|·•\-–]*\1){5,}")
 
 
 def dedupe_repeats(text: str) -> str:
     """Схлопывает зацикливание модели: фраза, повторённая 6+ раз подряд, остаётся дважды;
-    одинаковые строки подряд — не больше двух."""
+    то же для строки со словами, повторённой 5+ раз подряд."""
     def _loop(m):
+        if not any(ch.isalpha() for ch in m.group(1)):
+            return m.group(0)               # цифры и знаки («1,000,000», «0.000000», «=====») — это не зацикливание модели
         sep = "\n" if "\n" in m.group(0) else " "
-        return m.group(1).strip() + sep + m.group(1).strip()
+        g = m.group(1)
+        core = g.strip()
+        # пробелы по краям повторяемого фрагмента сохраняем, иначе слова склеиваются («Нос.Поза Поза»)
+        return g[:len(g) - len(g.lstrip())] + core + sep + core + g[len(g.rstrip()):]
     t = _LOOP_RE.sub(_loop, text or "")
-    out, run = [], 0
-    for line in t.split("\n"):
-        run = run + 1 if (out and line.strip() and line.strip() == out[-1].strip()) else 0
-        if run < 2:
-            out.append(line)
+    lines, out, i = t.split("\n"), [], 0
+    while i < len(lines):
+        key, j = lines[i].strip(), i
+        while key and j + 1 < len(lines) and lines[j + 1].strip() == key:
+            j += 1
+        # Зацикливание — это десятки одинаковых строк со словами. Короткие серии (строки таблицы «0», «0», «0», пункты списка,
+        # разделители «---») — обычное содержимое страницы, их не трогаем.
+        if j - i + 1 >= MAX_SAME_LINES + 1 and any(ch.isalpha() for ch in key):
+            out.extend(lines[i:i + 2])
+        else:
+            out.extend(lines[i:j + 1])
+        i = j + 1
     return "\n".join(out).strip()
 
 
@@ -84,7 +97,7 @@ def is_degenerate(text: str) -> bool:
     if len(words) >= 30 and len(set(w.lower() for w in words)) / len(words) < 0.15:
         return True
     m = _LOOP_RE.search(t)
-    return bool(m and len(m.group(0)) >= 8 * max(1, len(m.group(1))))
+    return bool(m and any(ch.isalpha() for ch in m.group(1)) and len(m.group(0)) >= 8 * max(1, len(m.group(1))))
 
 
 def _clean_translation(t: str) -> str:
@@ -256,7 +269,7 @@ def translate_cards(conn, client: LMStudio, args, books: list, code: str, name: 
     workers = max(1, args.workers or 2)
     with Pool(workers) as ex:
         futures = [ex.submit(work, b) for b in batches]
-        for k, fut in enumerate(iter_done(futures), 1):
+        for k, fut in enumerate(iter_done(futures, shield=True), 1):
             batch, got, err = fut.result()
             if isinstance(err, LMStudioUnavailable):
                 log(f"\n{err}")
@@ -345,8 +358,11 @@ def split_text(txt: str, size: int = CHUNK_CHARS) -> list[str]:
                 if cur:
                     parts.append(cur)
                     cur = ""
-                parts.append(sent[:size])
-                sent = sent[size:]
+                cut = sent.rfind(" ", 0, size + 1)
+                if cut < size // 2:                    # пробела поблизости нет (очень длинное «слово») — режем жёстко
+                    cut = size
+                parts.append(sent[:cut].rstrip())
+                sent = sent[cut:].lstrip()
             if cur and len(cur) + len(sent) + 1 > size:
                 parts.append(cur)
                 cur = ""
@@ -680,7 +696,7 @@ def translate_pages(conn, client: LMStudio, args, book, pdf_path: Path | None, c
         conn.commit()
         with Pool(workers) as ex:
             futs = [ex.submit(work, *t) for t in tasks]
-            for fut in iter_done(futs):                         # по мере готовности — видно, что работа идёт
+            for fut in iter_done(futs, shield=True):                         # по мере готовности — видно, что работа идёт
                 r = fut.result()
                 p, kind, err = r["p"], r["kind"], r.get("err")
                 k += 1

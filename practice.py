@@ -108,11 +108,13 @@ def _image_rows(conn: sqlite3.Connection, lib: Path, ids: list[int]) -> list[dic
 def _task_dict(conn: sqlite3.Connection, lib: Path, row: sqlite3.Row) -> dict:
     ids = _json_list(row["image_ids"])
     refs = _image_rows(conn, lib, ids)
+    missing = len(ids) - len(refs)                    # эталоны, удалённые из библиотеки (или пропавшие с диска) после создания задания
     return {"id": row["id"], "title": row["title"], "mode": row["mode"], "topic": row["topic"],
             "subject": row["subject"], "duration_sec": row["duration_sec"], "rounds": row["rounds"],
             "scheduled_at": row["scheduled_at"], "scheduled_day": row["scheduled_day"],
             "status": row["status"], "app_exe": row["app_exe"],
-            "image_ids": ids, "references": refs, "filter_tag": row["filter_tag"] or "",
+            "image_ids": ids, "references": refs, "missing_count": missing,
+            "needs_rebuild": missing > 0 and row["status"] == "planned", "filter_tag": row["filter_tag"] or "",
             "book_id": row["book_id"],
             "book_title": (conn.execute("SELECT title FROM books WHERE id=?", (row["book_id"],)).fetchone() or [None])[0]
                            if row["book_id"] else "",
@@ -277,6 +279,26 @@ def _tag_image_ids(conn: sqlite3.Connection, tag: str) -> list[int]:
     return sorted(ids)
 
 
+def _base_filter(conn: sqlite3.Connection, subject: str, book_id, filter_tag: str) -> tuple[list[str], list]:
+    """Условия отбора эталонов (предмет, книга, тег) — общие для создания и пересбора задания."""
+    where = ["COALESCE(i.usable,1)=1", "i.file IS NOT NULL"]
+    params: list = []
+    if subject:
+        where.append("EXISTS (SELECT 1 FROM image_tags s WHERE s.image_id=i.id AND s.facet='subject' AND s.value=?)")
+        params.append(subject)
+    if book_id is not None:
+        where.append("i.book_id=?")
+        params.append(book_id)
+    if filter_tag:
+        tagged_ids = _tag_image_ids(conn, filter_tag)
+        if tagged_ids:
+            where.append("i.id IN (" + ",".join("?" for _ in tagged_ids) + ")")
+            params.extend(tagged_ids)
+        else:
+            where.append("0")
+    return where, params
+
+
 def create_task(conn: sqlite3.Connection, payload: dict) -> dict:
     ensure_schema(conn)
     mode = str(payload.get("mode") or "random").lower()
@@ -294,14 +316,14 @@ def create_task(conn: sqlite3.Connection, payload: dict) -> dict:
     book_id = payload.get("book_id")
     try:
         book_id = int(book_id) if book_id not in (None, "", 0, "0") else None
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError("Choose a valid book")
     if book_id is not None and not conn.execute("SELECT 1 FROM books WHERE id=?", (book_id,)).fetchone():
         raise ValueError("Choose a valid book")
     try:
         duration = max(15, min(900, int(payload.get("duration_sec") or 60)))
         wanted_rounds = max(1, min(40, int(payload.get("rounds") or 10)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError("Timer duration and rounds must be numbers")
     app_exe = Path(str(payload.get("app_exe") or "krita.exe").strip().strip('"')).name
     if not app_exe.lower().endswith(".exe"):
@@ -328,21 +350,7 @@ def create_task(conn: sqlite3.Connection, payload: dict) -> dict:
         # Legacy/API callers may omit the local date. Desktop UI sends it explicitly.
         scheduled_day = datetime.fromisoformat(scheduled.replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d")
 
-    where = ["COALESCE(i.usable,1)=1", "i.file IS NOT NULL"]
-    params: list = []
-    if subject:
-        where.append("EXISTS (SELECT 1 FROM image_tags s WHERE s.image_id=i.id AND s.facet='subject' AND s.value=?)")
-        params.append(subject)
-    if book_id is not None:
-        where.append("i.book_id=?")
-        params.append(book_id)
-    if filter_tag:
-        tagged_ids = _tag_image_ids(conn, filter_tag)
-        if tagged_ids:
-            where.append("i.id IN (" + ",".join("?" for _ in tagged_ids) + ")")
-            params.extend(tagged_ids)
-        else:
-            where.append("0")
+    where, params = _base_filter(conn, subject, book_id, filter_tag)
 
     selected_topic = topic if mode == "topic" else ""
     if mode == "topic":
@@ -389,7 +397,7 @@ def create_task(conn: sqlite3.Connection, payload: dict) -> dict:
     return _task_dict(conn, Path(payload.get("_lib") or ".").resolve(), row)
 
 
-def start_task(conn: sqlite3.Connection, task_id: int) -> dict:
+def start_task(conn: sqlite3.Connection, task_id: int, lib: Path | None = None) -> dict:
     ensure_schema(conn)
     row = conn.execute("SELECT * FROM practice_tasks WHERE id=?", (task_id,)).fetchone()
     if row is None:
@@ -399,6 +407,8 @@ def start_task(conn: sqlite3.Connection, task_id: int) -> dict:
         raise ValueError("Finish the active practice session first")
     if row["status"] == "done":
         raise ValueError("This task has already been completed")
+    if lib is not None and not _image_rows(conn, lib, _json_list(row["image_ids"])):
+        raise ValueError("No references left in this exercise. Rebuild the set first")
     started = _now_iso()
     cur = conn.execute(
         "INSERT INTO practice_sessions(task_id,started_at,status,last_heartbeat) VALUES(?,?,'active',?)",
@@ -407,6 +417,38 @@ def start_task(conn: sqlite3.Connection, task_id: int) -> dict:
     conn.commit()
     return {"session_id": cur.lastrowid, "started_at": started, "current_round": 1,
             "elapsed_seconds": 0, "active_seconds": 0}
+
+
+def rebuild_task(conn: sqlite3.Connection, lib: Path, task_id: int) -> dict:
+    """Пересобрать набор запланированного задания: живые эталоны остаются, вместо удалённых подбираются новые
+    по тем же условиям (предмет, тема, книга, тег). Число раундов — как было задумано, если хватает картинок."""
+    ensure_schema(conn)
+    row = conn.execute("SELECT * FROM practice_tasks WHERE id=?", (task_id,)).fetchone()
+    if row is None:
+        raise ValueError("Practice task not found")
+    if row["status"] != "planned":
+        raise ValueError("Only a planned exercise can be rebuilt")
+    kept = [r["id"] for r in _image_rows(conn, lib, _json_list(row["image_ids"]))]
+    wanted = max(1, int(row["rounds"] or 10))
+    need = max(0, wanted - len(kept))
+    picked: list[int] = []
+    if need:
+        where, params = _base_filter(conn, row["subject"] or "", row["book_id"], row["filter_tag"] or "")
+        if row["topic"]:
+            where.append("EXISTS (SELECT 1 FROM image_tags t WHERE t.image_id=i.id AND t.facet='topic' AND t.value=?)")
+            params.append(row["topic"])
+        if kept:
+            where.append("i.id NOT IN (" + ",".join("?" for _ in kept) + ")")
+            params.extend(kept)
+        sql = "SELECT i.id FROM images i WHERE " + " AND ".join(where) + " ORDER BY RANDOM() LIMIT ?"
+        candidates = [int(r[0]) for r in conn.execute(sql, params + [need * 3 + 10]).fetchall()]
+        picked = [r["id"] for r in _image_rows(conn, lib, candidates)][:need]       # только те, чьи файлы есть на диске
+    new_ids = kept + picked
+    if not new_ids:
+        raise ValueError("No references match this exercise any more. Delete it and create a new one")
+    conn.execute("UPDATE practice_tasks SET image_ids=?, rounds=? WHERE id=?", (json.dumps(new_ids), len(new_ids), task_id))
+    conn.commit()
+    return _task_dict(conn, lib, conn.execute("SELECT * FROM practice_tasks WHERE id=?", (task_id,)).fetchone())
 
 
 def heartbeat(conn: sqlite3.Connection, session_id: int, current_round: int, elapsed_seconds: int | None = None) -> dict:

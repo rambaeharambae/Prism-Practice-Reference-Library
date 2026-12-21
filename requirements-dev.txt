@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8
+pytest-cov>=5
+reportlab>=4        # генерация тестовых PDF с текстом и встроенными картинками
+html5lib>=1.1       # проверка report.html парсером, соответствующим спецификации HTML
+playwright>=1.40     # браузерные тесты новых функций; один раз: playwright install chromium

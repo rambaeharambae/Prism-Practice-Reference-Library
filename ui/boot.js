@@ -21,18 +21,22 @@ async function afterReload() {
   renderInsp(); renderStatus();
 }
 
+const BULK_LIMIT = 5000;      // должен совпадать с BULK_LIMIT в server.py: больше картинок за один запрос не обрабатывается
 async function deleteImages(ids) {
   const clean = [...new Set((ids || []).map(Number).filter(x => Number.isInteger(x) && x > 0))];
   if (!clean.length) return;
   const title = clean.length === 1 ? t('delete_image') : t('delete_images');
-  const question = clean.length === 1 ? t('delete_image_q') : t('delete_images_q', clean.length);
+  let question = clean.length === 1 ? t('delete_image_q') : t('delete_images_q', clean.length);
+  if (clean.length > BULK_LIMIT) question += (/[\u3000-\u303f\uff00-\uffef]$/.test(question) ? '' : ' ') + t('bulk_limit_delete_note', BULK_LIMIT);   // в китайском после «。» пробел не нужен
   if (!await confirmDialog(title, question, t('delete'), true)) return;
   const d = await api('images/bulk', 'DELETE', {ids: clean});
-  if (S.vid != null && clean.includes(Number(S.vid))) closeViewer();
-  clean.forEach(id => S.sel.delete(id));
+  const processed = d.truncated ? clean.slice(0, d.limit || BULK_LIMIT) : clean;       // сервер берёт первые BULK_LIMIT номеров
+  if (S.vid != null && processed.includes(Number(S.vid))) closeViewer();
+  processed.forEach(id => S.sel.delete(id));
   await loadLibrary();
   await afterReload();
   toast(t('images_deleted', d.deleted || 0));
+  if (d.truncated) toast(t('bulk_limit_warn', d.deleted || 0, d.requested, d.limit), 'warn');
 }
 
 /* ------------------------------------------------------------------ действия по data-act */

@@ -24,6 +24,11 @@ import requests
 from PIL import Image
 
 
+def _hide_credentials(url: str) -> str:
+    """http://user:pass@host → http://***@host: логин и пароль не должны попадать в журнал задачи и сообщения об ошибках."""
+    return re.sub(r"(?<=//)[^/\s]*@", "***@", str(url))
+
+
 class LMStudioError(RuntimeError):
     pass
 
@@ -67,7 +72,7 @@ class LMStudio:
                 r = requests.request(method, url, json=payload, timeout=self.timeout)
             except requests.exceptions.ConnectionError as e:
                 raise LMStudioUnavailable(
-                    f"LM Studio не отвечает по адресу {self.base}. Откройте вкладку Developer и нажмите "
+                    f"LM Studio не отвечает по адресу {_hide_credentials(self.base)}. Откройте вкладку Developer и нажмите "
                     f"Start Server, затем загрузите модель.") from e
             except requests.exceptions.Timeout as e:
                 raise LMStudioError("Таймаут ответа модели (увеличьте --timeout или возьмите модель поменьше).") from e
@@ -154,9 +159,15 @@ class LMStudio:
             msg = data["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as e:
             raise LMStudioError("Неожиданный формат ответа сервера.") from e
+        if not isinstance(msg, dict):                         # "message": null — это ответ сервера, а не сбой программы
+            raise LMStudioError("Неожиданный формат ответа сервера.")
         text = msg.get("content") or ""
+        if not isinstance(text, str):
+            text = ""
         if not text.strip():
             text = msg.get("reasoning_content") or ""
+            if not isinstance(text, str):
+                text = ""
         text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
         text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
         try:
@@ -239,8 +250,10 @@ class LMStudio:
         try:
             choice = data["choices"][0]
             text = choice["message"].get("content") or ""
-        except (KeyError, IndexError, TypeError) as e:
+        except (KeyError, IndexError, TypeError, AttributeError) as e:
             raise LMStudioError("Неожиданный формат ответа сервера.") from e
+        if not isinstance(text, str):
+            text = ""
         text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
         usage = data.get("usage") or {}
         meta = {"seconds": time.time() - t0, "prompt_tokens": int(usage.get("prompt_tokens") or 0),

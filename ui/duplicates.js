@@ -1,6 +1,6 @@
 /* Duplicate search + smart merge UI. Loaded after app.js and views.js. */
 'use strict';
-const DUP = {groups:[], checked:0, threshold:8, book:'', preview:null, keeper:null, duplicates:[], task:null, offset:0, pageSize:20, polling:null};
+const DUP = {groups:[], checked:0, threshold:1, book:'', preview:null, keeper:null, duplicates:[], task:null, offset:0, pageSize:20, polling:null};
 function dupEsc(v){return esc(String(v==null?'':v));}
 function updateDuplicateLanguageLabels(){
   const setText=(selector,key)=>{const el=$(selector);if(el)el.textContent=t(key);};
@@ -30,7 +30,7 @@ async function renderDuplicates(reuseState = false){
     '<p class="muted duplicates-intro" data-dup-label="intro">'+dupEsc(t('dup_intro'))+'</p>'+
     '<section class="card duplicates-controls"><div class="duplicates-control-grid">'+
       '<label class="dup-field"><span data-dup-label="book">'+dupEsc(t('book'))+'</span><select class="select" id="dup-book"><option value="">'+dupEsc(t('all_books'))+'</option>'+S.books.map(b=>'<option value="'+b.id+'" '+(DUP.book===String(b.id)?'selected':'')+'>'+dupEsc(b.title)+'</option>').join('')+'</select></label>'+
-      '<label class="dup-field dup-threshold-field"><span data-dup-label="threshold">'+dupEsc(t('dup_threshold'))+'</span><span class="dup-threshold-row"><input class="field" id="dup-threshold" type="number" min="0" max="32" step="1" value="'+DUP.threshold+'" inputmode="numeric"><button class="dup-help" type="button" aria-label="'+dupEsc(t('dup_threshold_help'))+'" data-tooltip="'+dupEsc(t('dup_threshold_help'))+'">?</button></span><small id="dup-threshold-warning" class="muted"></small></label>'+
+      '<label class="dup-field dup-threshold-field"><span data-dup-label="threshold">'+dupEsc(t('dup_threshold'))+'</span><span class="dup-threshold-row"><input class="field" id="dup-threshold" type="number" min="0.1" max="2" step="0.1" value="'+DUP.threshold+'" inputmode="decimal"><button class="dup-help" type="button" aria-label="'+dupEsc(t('dup_threshold_help'))+'" data-tooltip="'+dupEsc(t('dup_threshold_help'))+'">?</button></span><small id="dup-threshold-warning" class="muted"></small></label>'+
       '<div class="dup-control-action"><button class="btn primary" data-act="dup-scan" data-dup-label="find">'+dupEsc(t('dup_find'))+'</button></div></div></section>'+
     '<div id="dup-task-status" aria-live="polite"></div><div id="dup-results"><div class="card dup-empty">'+dupEsc(t('dup_press_find'))+'</div></div><div id="dup-preview"></div></div>';
   updateDuplicateThresholdHint();
@@ -52,9 +52,9 @@ function duplicateStageLabel(stage){
  return labels[stage]?t(labels[stage]):(stage||'');
 }
 function updateDuplicateThresholdHint(){
- const value=Math.max(0,Math.min(32,Number($('#dup-threshold')?.value??DUP.threshold)));
+ const value=Number(String($('#dup-threshold')?.value??DUP.threshold).replace(',','.'));
  const warning=$('#dup-threshold-warning');
- if(warning)warning.textContent=value>8?t('dup_wide_radius_warning'):'';
+ if(warning)warning.textContent=value>1?t('dup_wide_radius_warning'):'';
 }
 
 function renderDuplicateTaskStatus(){
@@ -119,12 +119,20 @@ function duplicateSelection(groupIndex){
  return {keeper,duplicates:members};
 }
 async function scanDuplicates(){
- DUP.threshold=Math.max(0,Math.min(32,Number($('#dup-threshold')?.value??8)));
+ // Пользователь задаёт «порог сходства» 0,1–2,0; серверу нужно расстояние Хэмминга (1,0 ↔ 8 бит), см. dup_threshold_help.
+ const thresholdInput=$('#dup-threshold');
+ const entered=Number(String(thresholdInput?.value??DUP.threshold).replace(',','.'));
+ if(thresholdInput&&(!thresholdInput.checkValidity()||!Number.isFinite(entered))){
+  thresholdInput.setCustomValidity(t('dup_threshold_invalid'));thresholdInput.reportValidity();
+  return;
+ }
+ DUP.threshold=Math.round(entered*10)/10;
+ const hammingThreshold=Math.max(1,Math.min(16,Math.round(DUP.threshold*8)));
  DUP.book=$('#dup-book')?.value||'';
  const target=$('#dup-results');if(target)target.innerHTML='<p class="muted">'+dupEsc(t('dup_queuing'))+'</p>';
  $('#dup-preview').innerHTML='';
  try{
-  const data=await api('duplicates/tasks','POST',{threshold:DUP.threshold,book_id:DUP.book||null});
+  const data=await api('duplicates/tasks','POST',{threshold:hammingThreshold,book_id:DUP.book||null});
   DUP.task=data.task;DUP.groups=[];DUP.checked=0;DUP.offset=0;DUP.preview=null;
   renderDuplicateTaskStatus();pollDuplicateTask(DUP.task.id);
  }catch(e){if(target)target.innerHTML='<p class="muted">'+dupEsc(e.message)+'</p>';}
@@ -176,7 +184,7 @@ async function duplicateAct(a,el){
  return false;
 }
 document.addEventListener('change',e=>{
- if(e.target.id==='dup-threshold'){DUP.threshold=Math.max(0,Math.min(32,Number(e.target.value)||0));e.target.value=DUP.threshold;updateDuplicateThresholdHint();}
+ if(e.target.id==='dup-threshold'){e.target.setCustomValidity('');const v=Number(String(e.target.value).replace(',','.'));if(Number.isFinite(v)&&e.target.checkValidity())DUP.threshold=Math.round(v*10)/10;updateDuplicateThresholdHint();}
  if(e.target.id==='dup-book')DUP.book=e.target.value;
  if(e.target.matches('[data-act="dup-keeper"]')){
   const gi=e.target.dataset.group, keeper=String(e.target.value);

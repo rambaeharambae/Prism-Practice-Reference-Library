@@ -463,7 +463,9 @@ class ReferenceBoardUndoTests(unittest.TestCase):
     def test_undo_uses_standard_transient_toast_without_action_button(self):
         js = (ROOT / "ui" / "reference_board.js").read_text(encoding="utf-8")
         css = (ROOT / "ui" / "style.css").read_text(encoding="utf-8")
-        self.assertIn("toast(t('rb_removed') + ' · ' + t('rb_undo_shortcut'))", js)
+        # Подсказка «Ctrl+Z» входит в саму строку rb_removed (во всех трёх языках) — отдельная приписка дала бы её дважды.
+        self.assertIn("toast(t('rb_removed'))", js)
+        self.assertEqual(len(re.findall(r"rb_removed:'[^']*Ctrl\+Z", (ROOT / "ui" / "i18n.js").read_text(encoding="utf-8"))), 3)
         self.assertNotIn("rb-undo-toast", js + css)
         self.assertIn(".toast{", css)
         self.assertIn("undoStack.push({boardId: RB.board, item: snapshot})", js)
@@ -513,7 +515,9 @@ class ReferenceBoardUndoTests(unittest.TestCase):
         self.assertIn("async function rbUndoDelete()", js)
         self.assertIn("e.code === 'KeyZ'", js)
         self.assertIn("}, true);", js)
-        self.assertIn("toast(t('rb_removed') + ' · ' + t('rb_undo_shortcut'))", js)
+        # Подсказка «Ctrl+Z» входит в саму строку rb_removed (во всех трёх языках) — отдельная приписка дала бы её дважды.
+        self.assertIn("toast(t('rb_removed'))", js)
+        self.assertEqual(len(re.findall(r"rb_removed:'[^']*Ctrl\+Z", (ROOT / "ui" / "i18n.js").read_text(encoding="utf-8"))), 3)
         self.assertNotIn("data-rb-undo", js)
         self.assertIn("await rbDeleteItem(id)", js)
         i18n = (ROOT / "ui" / "i18n.js").read_text(encoding="utf-8")

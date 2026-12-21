@@ -60,16 +60,45 @@ class Pool:
         self.ex.shutdown(wait=False, cancel_futures=True)
 
 
-def iter_done(futures: list[Future]):
+def _suspended(ev):
+    """Временно снимает флаг отмены (возвращает прежний, чтобы восстановить)."""
+    set_cancel(None)
+    return ev
+
+
+def iter_done(futures: list[Future], shield: bool = False):
     """Отдаёт завершённые задачи по мере готовности. Ждёт через time.sleep, а не через блокировку: на Windows
-    блокировка не прерывается Ctrl+C. Заодно проверяет отмену задачи."""
+    блокировка не прерывается Ctrl+C. Заодно проверяет отмену задачи.
+
+    shield=True — пока потребитель обрабатывает (сохраняет) очередной результат, отмена не срабатывает: иначе log()
+    в его цикле бросил бы JobCancelled посреди сохранения. При отмене уже готовые результаты отдаются в любом случае."""
     pending = list(futures)
     while pending:
-        check_cancel()
+        try:
+            check_cancel()
+        except JobCancelled:
+            # «Остановить»: ответы, которые уже получены от модели, не выбрасываем — отдаём их потребителю на сохранение
+            # и только потом прерываем работу. Пока он их обрабатывает, отмену приостанавливаем: иначе log() в его цикле
+            # сразу бросит JobCancelled и сохранится лишь одна запись.
+            ready = [f for f in pending if f.done() and not f.cancelled()]
+            prev = _suspended(_cancel)
+            try:
+                for f in ready:
+                    yield f
+            finally:
+                set_cancel(prev)
+            raise
         ready = [f for f in pending if f.done()]
         if not ready:
             time.sleep(0.15)
             continue
         for f in ready:
             pending.remove(f)
-            yield f
+            if shield:
+                prev = _suspended(_cancel)
+                try:
+                    yield f
+                finally:
+                    set_cancel(prev)
+            else:
+                yield f

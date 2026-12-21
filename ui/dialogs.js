@@ -449,7 +449,7 @@ async function openSettings(tab0) {
           '</div>' +
           '<div style="display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;margin-top:14px;flex-wrap:wrap">' +
             '<div class="tgl' + (S.cfg.skip_update_check ? ' on' : '') + '" id="s_skip_updates" role="switch" tabindex="0" aria-label="' + esc(t('update_skip_startup')) + '" aria-checked="' + (S.cfg.skip_update_check ? 'true' : 'false') + '" style="flex:0 0 auto;margin-top:2px"><span class="sl" aria-hidden="true"></span></div>' +
-            '<div id="s_skip_updates_label" style="flex:1 1 220px;min-width:0;cursor:pointer;font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere">' + esc(t('update_skip_startup')) + '</div>' +
+            '<div id="s_skip_updates_label" style="flex:1 1 220px;min-width:0;cursor:pointer;font-size:13px;font-weight:400;line-height:1.4;overflow-wrap:anywhere">' + esc(t('update_skip_startup')) + '</div>' +
           '</div>' +
         '</div>';
       const skipToggle = $('#s_skip_updates', m.el);
