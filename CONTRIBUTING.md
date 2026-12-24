@@ -127,3 +127,5 @@ A maintainer may ask for changes before merging. Thanks for being patient and co
 Keep dependencies to a minimum. Explain why a new dependency is needed and whether it is required or optional. Check that its license is compatible with the project.
 
 By submitting a contribution, you agree that it may be distributed under the project's MIT License. You retain copyright in your contribution; the project receives permission to use, modify, and redistribute it under that license.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
