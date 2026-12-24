@@ -29,18 +29,32 @@ async function api(path, method, body) {
   const r = await fetch('/api/' + path, opt);
   let d = {};
   try { d = await r.json(); } catch (e) { /* пустой ответ */ }
-  if (!r.ok) throw new Error(d.error || (r.status + ' ' + r.statusText));
+  if (!r.ok) throw new Error(serverText(d.error) || (r.status + ' ' + r.statusText));
   return d;
 }
 const post = (p, b) => api(p, 'POST', b || {});
 
 /* ------------------------------------------------------------------ язык и подписи */
-const UL = () => S.cfg.ui_lang || 'ru';
+const UL = () => S.cfg.ui_lang || 'en';
 function t(key, ...a) {
   const d = I18N[UL()] || I18N.ru;
   let s = d[key] != null ? d[key] : (I18N.en[key] != null ? I18N.en[key] : key);
   a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
   return s;
+}
+/* Сервер присылает тексты ошибок по-русски: для en/zh находим ключ srv_* с тем же русским текстом. Незнакомый текст не меняется. */
+const SERVER_TEXT_RULES = Object.keys(I18N.ru).filter(k => k.startsWith('srv_')).map(k => [k,
+  new RegExp('^' + I18N.ru[k].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{\d\\\}/g, '([\\s\\S]*?)') + '$')]);
+function serverText(message) {
+  const raw = String(message == null ? '' : message);
+  if (UL() === 'ru') return raw;
+  const parts = raw.match(/^([A-Za-z_]\w*(?:Error|Exception|Busy|NotReady|Cancelled|Unavailable):\s*)?([\s\S]*)$/);
+  const body = parts[2].replace(/^'([\s\S]*)'$/, '$1');        // str(KeyError) добавляет кавычки
+  for (const [key, re] of SERVER_TEXT_RULES) {
+    const found = body.match(re);
+    if (found) return (parts[1] || '') + t(key, ...found.slice(1));
+  }
+  return raw;
 }
 const langIndex = () => UL() === 'ru' ? 0 : (UL() === 'zh' ? 2 : 1);
 const isRu = () => UL() === 'ru';
@@ -407,8 +421,8 @@ function tileHtml(r) {
   if (needsReview(r)) bd.push('<span class="bdg warn" title="' + esc(t('needs_review')) + '">' + ic('alert', 11) + '</span>');
   if (r.rate) bd.push('<span class="bdg">★ ' + r.rate + '</span>');
   if (r.ex.length) bd.push('<span class="bdg emo">' + esc(lab.expr(r.ex[0])) + '</span>');
-  return '<div class="tile' + (sel ? ' sel' : '') + '" data-id="' + r.id + '" draggable="true"><div class="th" style="aspect-ratio:1/' + tileRatio(r).toFixed(3) + '">' +
-    '<img src="/thumb/' + r.id + '?s=' + size + '" loading="lazy" decoding="async" alt="">' +
+  return '<div class="tile' + (sel ? ' sel' : '') + '" data-id="' + r.id + '"><div class="th" style="aspect-ratio:1/' + tileRatio(r).toFixed(3) + '">' +
+    '<img src="/thumb/' + r.id + '?s=' + size + '" loading="lazy" decoding="async" alt="" draggable="false">' +
     '<div class="chk">' + ic('check', 13) + '</div><button class="fav' + (r.fav ? ' on' : '') + '" data-act="fav" data-id="' + r.id + '">' + ic(r.fav ? 'heartFill' : 'heart', 15) + '</button>' +
     (bd.length ? '<div class="bd">' + bd.join('') + '</div>' : '') + '</div>' +
     (titles ? '<div class="cap"><div class="t">' + esc(titleOf(r)) + '</div><div class="s ell">' + esc(subOf(r)) + '</div></div>' : '') + '</div>';
@@ -528,7 +542,7 @@ function inspOne(r) {
     (r.also.length ? '<div class="tags" style="margin-top:10px">' + r.also.map(k => '<span class="tg" data-act="f" data-k="subject" data-v="' + k + '">+ ' + esc(lab.subject(k)) + '</span>').join('') + '</div>' : '') +
     '<div class="gh" style="margin-top:12px">' + ic('smile', 12) + esc(t('emotions')) + '</div><div class="tags">' + Object.keys(S.tax.expressions).map(k => '<span class="tg' + (r.ex.indexOf(k) >= 0 ? ' emo' : '') + '" style="' + (r.ex.indexOf(k) >= 0 ? '' : 'opacity:.55') + '" data-act="emo" data-v="' + k + '">' + esc(lab.expr(k)) + '</span>').join('') + '</div>' +
     '<div class="conf" title="' + esc(t('confidence')) + '"><i style="width:' + Math.round(clamp(r.conf, 0, 1) * 100) + '%;background:' + (r.conf < 0.5 ? 'var(--warn)' : 'var(--ok)') + '"></i></div>' +
-    '<div class="faint" style="font-size:11.5px;margin-top:5px">' + esc(srcLbl) + (r.lvl && r.src !== 'manual' ? ' · ' + esc(t('lvl' + r.lvl)) : '') + ' · ' + esc(t('confidence')) + ' ' + r.conf.toFixed(2) + (r.error ? ' · ' + esc(r.error) : '') + '</div></div>' +
+    '<div class="faint" style="font-size:11.5px;margin-top:5px">' + esc(srcLbl) + (r.lvl && r.src !== 'manual' ? ' · ' + esc(t('lvl' + r.lvl)) : '') + ' · ' + esc(t('confidence')) + ' ' + r.conf.toFixed(2) + (r.error ? ' · ' + esc(serverText(r.error)) : '') + '</div></div>' +
     '<div class="grp"><div class="gh">' + ic('tag', 12) + esc(t('tags')) + '</div><div class="tags" style="margin-bottom:8px">' +
     ut.map(k => '<span class="tg user">#' + esc(k) + '<span class="x" data-act="tag-del" data-v="' + esc(k) + '">' + ic('x', 11) + '</span></span>').join('') + '</div>' +
     '<input class="field" id="addtag" type="text" placeholder="' + esc(t('add_tag')) + '" maxlength="40">' +

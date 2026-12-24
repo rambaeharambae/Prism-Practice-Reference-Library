@@ -3,7 +3,6 @@
 
 const selIds = () => [...S.sel];
 const appEl = () => document.getElementById('app');
-const isReferenceBoardDrag = e => Array.from(e.dataTransfer?.types || []).includes(RB_DRAG_TYPE);
 
 async function refreshLm() {
   try { S.lm = await api('lm'); } catch (e) { S.lm = {ok: false, error: e.message, models: []}; }
@@ -281,14 +280,16 @@ document.addEventListener('dblclick', e => { if (S.vmode === 'image' && e.target
 
 /* ------------------------------------------------------------------ перетаскивание PDF в окно */
 let _dragDepth = 0;
-// Internal library-reference drags may also expose a Files payload in some Chromium builds.
-// They must never activate the PDF-import veil or reach the PDF importer.
-const hasFiles = e => !!e.dataTransfer && !isReferenceBoardDrag(e) && Array.from(e.dataTransfer.types || []).includes('Files');
+const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+// Пока тащат файл, страница не получает событий мыши и клавиш. Раз они пришли — перетаскивание уже кончилось,
+// и завесу, оставшуюся без dragleave, можно убрать.
+const hideDropVeil = () => { _dragDepth = 0; $('#dropveil').classList.remove('on'); };
+window.addEventListener('pointerdown', hideDropVeil, true);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') hideDropVeil(); }, true);
 window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); _dragDepth++; $('#dropveil-t').textContent = t('drop_to_import'); $('#dropveil-s').textContent = t('drop_to_import_s'); $('#dropveil').classList.add('on'); });
 window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
 window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; _dragDepth = Math.max(0, _dragDepth - 1); if (!_dragDepth) $('#dropveil').classList.remove('on'); });
 window.addEventListener('drop', e => {
-  if (isReferenceBoardDrag(e)) return; // consumed by Reference Board's document-level drop handler
   if (!hasFiles(e)) return;
   e.preventDefault(); _dragDepth = 0; $('#dropveil').classList.remove('on');
   const f = Array.from(e.dataTransfer.files).find(x => /\.pdf$/i.test(x.name));
@@ -340,6 +341,6 @@ async function tick() {
     refreshLm(); refreshJobs(true);
     setInterval(tick, 1000);
   } catch (e) {
-    document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;font:15px system-ui;color:#999;text-align:center;padding:20px"><div><h2 style="color:#ddd">Prism Practice</h2><p>' + esc(e.message || e) + '</p><p>Закройте окно и запустите программу заново (PrismPractice.bat).</p></div></div>';
+    document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;font:15px system-ui;color:#999;text-align:center;padding:20px"><div><h2 style="color:#ddd">Prism Practice</h2><p>' + esc(e.message || e) + '</p><p>' + esc(t('boot_restart_hint')) + '</p></div></div>';
   }
 })();

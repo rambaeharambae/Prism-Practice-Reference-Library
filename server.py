@@ -34,10 +34,10 @@ import practice as practice_mod
 import update_checker
 from lmstudio_client import LMStudio, LMStudioError, LMStudioUnavailable
 
-VERSION = "1.4.4"
+VERSION = "1.5.0"
 DEFAULTS = {
     "lm_url": "http://localhost:1234/v1", "model": "", "embed_model": "", "workers": 2, "level": "medium",
-    "text_lang": "ru", "ui_lang": "ru", "theme": "dark", "ocr": "auto", "ocr_lang": "en", "font": "",
+    "text_lang": "ru", "ui_lang": "en", "theme": "dark", "ocr": "auto", "ocr_lang": "en", "font": "",
     "thumb": 230, "layout": "masonry", "titles": True,
     "skip_update_check": False, "update_last_check": 0,
 }
@@ -462,9 +462,14 @@ class App:
 
     # ------------------------------------------------------------ выбор файла
     def pick_file(self, kind: str) -> dict:
-        title = {"pdf": "Выберите PDF-книгу", "font": "Выберите файл шрифта"}.get(kind, "Выберите файл")
-        types = {"pdf": "[('PDF', '*.pdf'), ('Все файлы', '*.*')]",
-                 "font": "[('Шрифты', '*.ttf *.ttc *.otf'), ('Все файлы', '*.*')]"}.get(kind, "[('Все файлы', '*.*')]")
+        lang = str(self.settings.get("ui_lang") or "ru")
+        pick_pdf, pick_font, pick_any, all_files, fonts = {
+            "en": ("Choose a PDF book", "Choose a font file", "Choose a file", "All files", "Fonts"),
+            "zh": ("选择 PDF 书籍", "选择字体文件", "选择文件", "所有文件", "字体"),
+        }.get(lang, ("Выберите PDF-книгу", "Выберите файл шрифта", "Выберите файл", "Все файлы", "Шрифты"))
+        title = {"pdf": pick_pdf, "font": pick_font}.get(kind, pick_any)
+        types = {"pdf": f"[('PDF', '*.pdf'), ('{all_files}', '*.*')]",
+                 "font": f"[('{fonts}', '*.ttf *.ttc *.otf'), ('{all_files}', '*.*')]"}.get(kind, f"[('{all_files}', '*.*')]")
         code = ("import tkinter as tk\nfrom tkinter import filedialog\nr = tk.Tk()\nr.withdraw()\n"
                 "r.attributes('-topmost', True)\n"
                 f"p = filedialog.askopenfilename(title={title!r}, filetypes={types})\n"
@@ -869,7 +874,8 @@ class Handler(BaseHTTPRequestHandler):
                     body = self._body()
                     try:
                         return self._json(duplicate_search.merge_images(conn, app.lib,
-                            body.get("keeper_id"), body.get("duplicate_ids") or []))
+                            body.get("keeper_id"), body.get("duplicate_ids") or [],
+                            lang=str(app.settings.get("ui_lang") or "ru")))
                     except ValueError as e:
                         raise ApiError(str(e), 409)
                 finally:

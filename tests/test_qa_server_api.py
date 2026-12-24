@@ -397,6 +397,7 @@ def _wait(pred, timeout=5.0):
 
 def test_job_lifecycle_through_api(server, app, lib_data):
     from util import log
+    app.settings["ui_lang"] = "ru"                       # язык по умолчанию теперь en, а ниже проверяется русский текст
     app.jobs.runner = lambda argv: (log("[1/2] start"), log("[2/2] end"), 0)[-1]
     status, resp = server.json("POST", "/api/jobs", {"kind": "report"})
     jid = resp["job"]["id"]

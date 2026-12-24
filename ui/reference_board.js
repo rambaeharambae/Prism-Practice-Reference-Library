@@ -1,6 +1,5 @@
 'use strict';
 /* Reference Board: canvas items are links to existing library image records/files. */
-const RB_DRAG_TYPE = 'application/x-prism-image-ids';
 const RB = {
   boards: [], board: null, items: [], selected: new Set(),
   scale: 1, ox: 80, oy: 70, pan: null, drag: null, resize: null,
@@ -598,15 +597,15 @@ document.addEventListener('keydown', async e => {
   try { await rbUndoDelete(); } catch (err) { toast(err.message, 'err'); }
 }, true);
 
-/* Library drag-and-drop creates board references, never file copies. */
-document.addEventListener('dragstart', e => {
-  const tile = e.target.closest('.tile');
-  if (!tile || S.tab !== 'library') return;
-  const id = Number(tile.dataset.id);
-  if (!S.sel.has(id)) selectIds([id]);
-  const ids = S.sel.has(id) ? [...S.sel] : [id];
-  e.dataTransfer.setData(RB_DRAG_TYPE, JSON.stringify(ids));
-  e.dataTransfer.effectAllowed = 'link';
+/* Library drag-and-drop creates board references, never file copies.
+   Перетаскивание сделано на событиях указателя, а не на системном drag-and-drop: тот мог начаться и не
+   закончиться (не приходили ни drop, ни dragend), и зона оставалась на экране до перезапуска. Здесь у жеста
+   только два исхода — добавить или отменить, и любой сбой (потерянная кнопка, смена окна) его отменяет. */
+const RB_DRAG_SLOP = 6;            // сдвиг меньше — это щелчок, а не перетаскивание
+const RB_DROP_WIDTH = 270;         // полоса у правого края, где отпускание добавляет на доску
+let rbTileDrag = null;
+
+function rbShowDropzone() {
   let zone = $('#rb-dropzone');
   if (!zone) {
     zone = document.createElement('div'); zone.id = 'rb-dropzone';
@@ -615,44 +614,90 @@ document.addEventListener('dragstart', e => {
   // Refresh localized copy on every drag: the drop zone can outlive a language change.
   zone.innerHTML = '<div><b>＋</b><strong>' + rbEsc(t('rb_drop_title')) + '</strong><span>' + rbEsc(t('rb_drop_hint')) + '</span></div>';
   zone.classList.add('show');
+}
+
+function rbHideDragVisuals() {
+  $('#rb-dropzone')?.classList.remove('show', 'hot');
+  $('#rb-ghost')?.remove();
+  document.body.classList.remove('rb-dragging');
+}
+
+function rbEndTileDrag() {
+  rbTileDrag = null;
+  rbHideDragVisuals();
+}
+
+function rbBeginTileDrag(drag) {
+  if (!S.sel.has(drag.id)) selectIds([drag.id]);
+  drag.ids = [...S.sel];
+  rbShowDropzone();
+  const ghost = document.createElement('div');
+  ghost.id = 'rb-ghost';
+  ghost.innerHTML = '<img draggable="false" alt="" src="' + rbEsc(drag.thumb) + '">' + (drag.ids.length > 1 ? '<b>' + drag.ids.length + '</b>' : '');
+  document.body.appendChild(ghost);
+  document.body.classList.add('rb-dragging');
+  window.getSelection()?.removeAllRanges();
+}
+
+// После перетаскивания браузер всё равно присылает click; без этого он снял бы выделение.
+function rbSwallowNextClick() {
+  const stop = e => { e.preventDefault(); e.stopPropagation(); };
+  window.addEventListener('click', stop, {capture: true, once: true});
+  setTimeout(() => window.removeEventListener('click', stop, true), 0);
+}
+
+async function rbAddFromLibrary(ids) {
+  if (!RB.boards.length) await rbLoadBoards();
+  S.tab = 'board';
+  appEl().classList.add('rb-active'); renderTabs(); renderChips();
+  await rbLoadBoards();
+  await rbAddImages(ids);
+}
+
+document.addEventListener('pointerdown', e => {
+  rbEndTileDrag();                                         // прошлый жест закончен, чем бы он ни закончился
+  if (e.button !== 0 || !e.isPrimary || e.pointerType === 'touch' || S.tab !== 'library' || modalOpen()) return;
+  const tile = e.target.closest?.('.tile');
+  if (!tile || e.target.closest('button')) return;
+  rbTileDrag = {id: Number(tile.dataset.id), x: e.clientX, y: e.clientY, pointer: e.pointerId, ids: null,
+    thumb: tile.querySelector('img')?.getAttribute('src') || ''};
 });
 
-document.addEventListener('dragend', () => $('#rb-dropzone')?.classList.remove('show', 'hot'));
-// Принимать нужно и dragenter: если под курсором дорисовался новый элемент и кнопку сразу отпустили, без этого drop отклоняется.
-function rbAcceptDrag(e) {
-  if (Array.from(e.dataTransfer?.types || []).includes(RB_DRAG_TYPE)) {
-    e.preventDefault();
-    e.stopPropagation();
-    const zone = $('#rb-dropzone');
-    if (zone) zone.classList.toggle('hot', e.clientX > window.innerWidth - 250);
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'link';
+document.addEventListener('pointermove', e => {
+  const drag = rbTileDrag;
+  if (!drag || drag.cancelled || e.pointerId !== drag.pointer) return;
+  if (!(e.buttons & 1)) { rbEndTileDrag(); return; }       // кнопку отпустили там, откуда событие не пришло
+  if (!drag.ids) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < RB_DRAG_SLOP) return;
+    rbBeginTileDrag(drag);
   }
-}
-document.addEventListener('dragenter', rbAcceptDrag);
-document.addEventListener('dragover', rbAcceptDrag);
-document.addEventListener('drop', async e => {
-  const types = Array.from(e.dataTransfer?.types || []);
-  const isBoardReference = types.includes(RB_DRAG_TYPE);
-  const raw = isBoardReference ? e.dataTransfer?.getData(RB_DRAG_TYPE) : '';
-  if (!isBoardReference && !raw) return;
-  // Stop the event before it reaches the global PDF importer. Board items are internal references, not files.
-  e.preventDefault();
-  e.stopPropagation();
-  $('#rb-dropzone')?.classList.remove('show', 'hot');
-  let ids = [];
-  try { ids = JSON.parse(raw); } catch (_) { /* invalid internal payload */ }
-  if (e.target.closest('#rb-stage')) {
-    await rbAddImages(ids, rbScreenToWorld(e.clientX, e.clientY));
-    return;
-  }
-  if (e.clientX > window.innerWidth - 270) {
-    if (!RB.boards.length) await rbLoadBoards();
-    S.tab = 'board';
-    appEl().classList.add('rb-active'); renderTabs(); renderChips();
-    await rbLoadBoards();
-    await rbAddImages(ids);
-  }
+  $('#rb-dropzone')?.classList.toggle('hot', e.clientX > window.innerWidth - RB_DROP_WIDTH);
+  const ghost = $('#rb-ghost');
+  if (ghost) { ghost.style.left = (e.clientX + 14) + 'px'; ghost.style.top = (e.clientY + 14) + 'px'; }
 });
+
+document.addEventListener('pointerup', async e => {
+  const drag = rbTileDrag;
+  if (!drag || e.pointerId !== drag.pointer || e.button !== 0) return;
+  rbEndTileDrag();
+  if (!drag.ids) return;                                   // это был обычный щелчок
+  rbSwallowNextClick();
+  if (drag.cancelled || e.clientX <= window.innerWidth - RB_DROP_WIDTH) return;
+  try { await rbAddFromLibrary(drag.ids); } catch (err) { toast(err.message || String(err), 'err'); }
+});
+
+document.addEventListener('pointercancel', rbEndTileDrag);
+document.addEventListener('contextmenu', rbEndTileDrag);
+window.addEventListener('blur', rbEndTileDrag);
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !rbTileDrag?.ids || rbTileDrag.cancelled) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  rbTileDrag.cancelled = true;                             // кнопка ещё нажата: щелчок при отпускании тоже проглотим
+  rbHideDragVisuals();
+}, true);
+
+// Плитки и картинки не должны начинать системное перетаскивание — ни своё, ни «файла» для импорта PDF.
+document.addEventListener('dragstart', e => { if (e.target.nodeName === 'IMG' || e.target.closest?.('.tile')) e.preventDefault(); });
 
 document.addEventListener('keydown', async e => {
   const editing = e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);

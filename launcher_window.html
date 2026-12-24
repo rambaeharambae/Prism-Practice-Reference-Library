@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="__LANG__" data-theme="__THEME__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Prism Practice</title>
+<style>/*__APP_STYLE__*/</style>
+<style>
+/* Только раскладка окна запуска. Цвета, кнопки, переключатель, диалог и журнал — из ui/style.css. */
+body{display:flex;flex-direction:column;height:100vh}
+.l-top{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--side);border-bottom:1px solid var(--line2)}
+.l-top .brand{width:auto}.l-top .brand span.n{display:inline}
+.l-top .grow{flex:1}.l-ver{color:var(--faint);font-size:12px}
+.l-top .seg button{flex:none;min-width:52px;height:30px;padding:0 12px;font-size:12px}
+.l-top .seg button[disabled]{cursor:default;opacity:.5}
+.l-main{flex:1;min-height:0;overflow:auto;display:flex;padding:24px 16px}
+.l-card{margin:auto;width:min(620px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:24px 24px 16px;animation:pop .16s}
+.l-head{text-align:center}
+.l-art{width:60px;height:60px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,var(--accsoft),transparent);border:1px dashed var(--acc);color:var(--acc);display:grid;place-items:center}
+.l-head h1{margin:0;font-size:20px}
+.l-head p{margin:5px 0 0;color:var(--muted);min-height:19px;overflow-wrap:anywhere}
+.l-meter{display:flex;align-items:center;gap:12px;margin:16px 0 14px}
+.l-meter .bar{flex:1;margin:0}
+.l-meter span{min-width:36px;text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.l-steps{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.l-step{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:12px;align-items:center;padding:8px 13px;border-radius:12px;background:var(--side);border:1px solid var(--line2);transition:border-color .15s,background .15s}
+.l-step[data-state=pending] .l-name{color:var(--faint);font-weight:500}
+.l-step[data-state=active]{border-color:var(--acc);background:var(--accsoft)}
+.l-step[data-state=error]{border-color:var(--danger);background:rgba(255,100,100,.12)}
+.l-step[data-state=error] .l-name{color:var(--danger)}
+.l-mark{grid-row:1;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);color:var(--faint)}
+.l-step[data-state=done] .l-mark{background:rgba(62,207,142,.16);color:var(--ok)}
+.l-step[data-state=error] .l-mark{background:rgba(255,100,100,.18);color:var(--danger)}
+.l-step[data-state=active] .l-mark{background:transparent}
+.l-dot{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.l-spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--panel3);border-top-color:var(--acc);animation:l-spin .8s linear infinite}
+@keyframes l-spin{to{transform:rotate(360deg)}}
+.l-row{display:flex;align-items:baseline;gap:10px;justify-content:space-between;flex-wrap:wrap;min-width:0}
+.l-name{font-weight:600}
+.l-det{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.l-dl{grid-column:2}.l-dl .bar{margin:7px 0 4px}.l-dl div:last-child{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.l-fail{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--danger);background:rgba(255,100,100,.08)}
+.l-fail p{margin:0 0 8px;line-height:1.5;overflow-wrap:anywhere}
+.l-fail p.muted{font-size:12px}
+.l-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.l-more{display:flex;justify-content:center;margin-top:10px}
+.l-more .ic{transition:transform .15s}.l-more [aria-expanded=false] .ic{transform:rotate(-90deg)}
+.l-card .log{height:clamp(120px,23vh,210px);max-height:none;margin-top:8px;margin-bottom:6px;user-select:text}
+.l-ask p{line-height:1.55;margin:0 0 12px}
+.l-ask .tg{cursor:default}
+.l-ask .tags{margin-bottom:12px}
+.l-card[data-phase=error] .l-art,.l-card[data-phase=error] .l-head p{display:none}
+.l-nowrap{white-space:nowrap}
+@media (max-height:800px){
+  .l-main{padding:12px 16px}
+  .l-card{padding:16px 20px 10px}
+  .l-art{display:none}
+  .l-meter{margin:12px 0 10px}
+  .l-steps{gap:5px}
+  .l-step{padding:5px 12px}
+}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.l-spin,.l-card,.mback,.modal{animation:none}}
+</style>
+</head>
+<body>
+<header class="l-top">
+  <div class="brand"><div class="logo" id="logo"></div><span class="n">Prism Practice</span></div>
+  <span class="l-ver">__VERSION__</span>
+  <span class="grow"></span>
+  <div class="seg" id="lang" role="group">
+    <button type="button" data-lang="en" lang="en">EN</button>
+    <button type="button" data-lang="ru" lang="ru">RU</button>
+    <button type="button" data-lang="zh" lang="zh-CN">中文</button>
+  </div>
+</header>
+
+<main class="l-main">
+  <section class="l-card" id="card">
+    <div class="l-head">
+      <div class="l-art" id="art"></div>
+      <h1 id="title"></h1>
+      <p id="sub" aria-live="polite"></p>
+    </div>
+    <div class="l-meter">
+      <div class="bar" id="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="fill" style="width:0"></i></div>
+      <span id="pct">0%</span>
+    </div>
+    <ol class="l-steps" id="steps"></ol>
+    <div class="l-fail" id="fail" role="alert" hidden>
+      <p id="failmsg"></p>
+      <p class="muted" id="failhint"></p>
+      <div class="l-acts">
+        <button type="button" class="btn primary" id="retry"></button>
+        <button type="button" class="btn" id="copy"></button>
+        <button type="button" class="btn ghost" id="skip"></button>
+      </div>
+    </div>
+    <div class="l-more"><button type="button" class="btn ghost sm" id="toggle" aria-expanded="false" aria-controls="console"></button></div>
+    <div class="log" id="console" tabindex="0" hidden></div>
+  </section>
+</main>
+
+<div id="modal-root">
+  <div class="mback" id="ask" hidden>
+    <div class="modal narrow l-ask" role="dialog" aria-modal="true" aria-labelledby="asktitle">
+      <div class="mh"><h2 id="asktitle"></h2></div>
+      <div class="mb">
+        <p id="askwhy"></p>
+        <div id="askpk"><p class="muted" id="askpklabel"></p><div class="tags" id="asktags"></div></div>
+        <p class="muted" id="askbackup"></p>
+      </div>
+      <div class="mf">
+        <button type="button" class="btn" id="no"></button>
+        <button type="button" class="btn primary" id="yes"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>/*__APP_ICONS__*/</script>
+<script>
+'use strict';
+const TEXTS = __TEXTS__;
+let snap = __INITIAL__;
+let lang = '__LANG__';
+let cursor = 0, lastPhase = '', asked = false, copyState = '';
+const entries = [];
+const $ = id => document.getElementById(id);
+
+function tr(code, key, args) {
+  const d = TEXTS[code] || TEXTS.en || {};
+  let s = d[key] != null ? d[key] : ((TEXTS.en || {})[key] != null ? TEXTS.en[key] : key);
+  (args || []).forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
+  return s;
+}
+const t = (key, ...args) => tr(lang, key, args);
+
+/* app.py печатает по-русски: в окне показываем эти строки на выбранном языке (в журнале они остаются как есть). */
+const APP_LINES = [
+  [/^Prism Practice уже запущен: (\S+) — открываю окно\.$/, 'app_already'],
+  [/^Prism Practice запущен: (\S+)$/, 'app_started'],
+  [/^Библиотека: (.*)$/, 'app_library'],
+  [/^Закройте окно или нажмите «Выход».*$/, 'app_close_hint'],
+  [/^Не хватает пакетов: (.*)$/, 'app_missing'],
+  [/^Установите:\s+(.*)$/, 'app_install'],
+  [/^Не удалось занять порт.*$/, 'app_no_port'],
+  [/^Окно приложения закрыто — выхожу\.$/, 'app_window_closed'],
+  [/^PrismPractice\.exe закрыт — останавливаю сервер\.$/, 'app_exe_closed'],
+  [/^Останавливаю…$/, 'app_stopping'],
+];
+function shown(entry) {
+  if (typeof entry !== 'string') return tr(lang, entry.k, entry.a);
+  for (const [re, key] of APP_LINES) { const m = entry.match(re); if (m) return tr(lang, key, m.slice(1)); }
+  return entry;
+}
+const logText = () => entries.map(e => typeof e === 'string' ? e : tr('en', e.k, e.a)).join('\n');
+
+/* обновляем только то, что изменилось, — иначе крутящийся значок дёргается */
+function text(el, value) { if (el.textContent !== value) el.textContent = value; }
+function html(el, value) { if (el.dataset.html !== value) { el.dataset.html = value; el.innerHTML = value; } }
+
+const rows = {};
+function row(id) {
+  if (rows[id]) return rows[id];
+  const li = document.createElement('li');
+  li.className = 'l-step';
+  li.dataset.id = id;
+  li.innerHTML = '<span class="l-mark"></span><div class="l-row"><span class="l-name"></span><span class="l-det"></span></div>' +
+    (id === 'deps' ? '<div class="l-dl" hidden><div class="bar"><i></i></div><div></div></div>' : '');
+  $('steps').appendChild(li);
+  return rows[id] = li;
+}
+
+function render() {
+  const s = snap;
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  document.documentElement.dataset.theme = s.theme;
+  const active = s.stages.find(x => x.state === 'active');
+  $('card').dataset.phase = s.phase;
+  const late = s.phase === 'ready' || (s.phase === 'running' && active && (active.id === 'server' || active.id === 'open'));
+  $('lang').setAttribute('aria-label', t('lang_label'));
+  document.querySelectorAll('#lang button').forEach(b => {
+    b.classList.toggle('on', b.dataset.lang === lang);
+    b.setAttribute('aria-pressed', b.dataset.lang === lang);
+    b.disabled = !!late;
+  });
+  text($('title'), t({error: 'title_error', ask: 'title_ask', ready: 'title_ready'}[s.phase] || 'title_running'));
+  text($('sub'), s.notice ? t(s.notice) : (active && active.key ? tr(lang, active.key, active.args) : ''));
+  $('fill').style.width = s.progress + '%';
+  $('meter').setAttribute('aria-valuenow', s.progress);
+  $('meter').setAttribute('aria-label', t('title_running'));
+  text($('pct'), s.progress + '%');
+
+  for (const stage of s.stages) {
+    const li = row(stage.id);
+    li.dataset.state = stage.state;
+    html(li.querySelector('.l-mark'), {done: ic('check', 14), error: ic('x', 14), active: '<span class="l-spin"></span>'}[stage.state] || '<span class="l-dot"></span>');
+    text(li.querySelector('.l-name'), t('st_' + stage.id));
+    text(li.querySelector('.l-det'), stage.key ? tr(lang, stage.key, stage.args) : '');
+    if (stage.id === 'deps') {
+      const box = li.querySelector('.l-dl'), dl = s.download;
+      box.hidden = !(dl && dl.total > 0 && stage.state === 'active');
+      if (!box.hidden) {
+        box.querySelector('i').style.width = Math.min(100, Math.round(dl.done / dl.total * 100)) + '%';
+        const mb = n => (n / 1048576).toFixed(1);
+        text(box.lastElementChild, t('download_size', mb(dl.done), mb(dl.total)));
+      }
+    }
+  }
+
+  const error = s.phase === 'error' ? s.error : null;
+  $('fail').hidden = !error;
+  if (error) {
+    text($('failmsg'), tr(lang, error.key, error.args));
+    text($('failhint'), t('full_log_hint'));
+    html($('retry'), ic('refresh', 15) + ' ' + t('retry'));
+    html($('copy'), ic('copy', 15) + ' ' + t(copyState || 'copy_log'));
+    $('skip').hidden = !error.can_skip;
+    text($('skip'), t('skip_update'));
+  }
+
+  $('ask').hidden = s.phase !== 'ask';
+  if (s.phase === 'ask' && s.ask) {
+    text($('asktitle'), t('ask_title'));
+    text($('askwhy'), t(s.ask.reason) + ' ' + t('ask_question'));
+    $('askpk').hidden = !s.ask.packages.length;
+    text($('askpklabel'), t('ask_packages'));
+    html($('asktags'), s.ask.packages.map(p => '<span class="tg">' + p.replace(/[^a-z0-9_]/g, '') + '</span>').join(''));
+    const note = t('ask_backup', s.ask.backup), box = $('askbackup');
+    if (box.textContent !== note) {                /* имя папки не переносим посередине */
+      const [before, after] = t('ask_backup').split('{0}'), name = document.createElement('span');
+      name.className = 'l-nowrap'; name.textContent = s.ask.backup;
+      box.replaceChildren(before, name, after || '');
+    }
+    text($('no'), t('ask_cancel'));
+    text($('yes'), t('ask_ok'));
+    if (!asked) { asked = true; $('no').focus(); }
+  } else asked = false;
+
+  html($('toggle'), ic('chevD', 14) + ' ' + t('details'));
+  $('console').setAttribute('aria-label', t('console_label'));
+}
+
+function addLine(entry) {
+  const box = $('console'), stick = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+  entries.push(entry);
+  const div = document.createElement('div');
+  div.textContent = shown(entry) || '\u00a0';
+  box.appendChild(div);
+  if (entries.length > 4000) { entries.shift(); box.firstChild.remove(); }
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+function redrawLog() { [...$('console').children].forEach((div, i) => { div.textContent = shown(entries[i]) || '\u00a0'; }); }
+
+function setConsole(open) {
+  $('console').hidden = !open;
+  $('toggle').setAttribute('aria-expanded', open);
+  if (open) $('console').scrollTop = $('console').scrollHeight;
+}
+
+function copyText(value) {
+  const area = document.createElement('textarea');
+  area.value = value; area.style.position = 'fixed'; area.style.opacity = '0';
+  document.body.appendChild(area); area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { /* пробуем другой способ */ }
+  area.remove();
+  if (ok || !navigator.clipboard) return Promise.resolve(ok);
+  return navigator.clipboard.writeText(value).then(() => true, () => false);
+}
+
+$('lang').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  lang = b.dataset.lang;
+  redrawLog(); render();
+  window.pywebview.api.set_lang(lang);
+});
+$('toggle').addEventListener('click', () => setConsole($('console').hidden));
+$('retry').addEventListener('click', () => window.pywebview.api.retry(false));
+$('skip').addEventListener('click', () => window.pywebview.api.retry(true));
+$('yes').addEventListener('click', () => window.pywebview.api.answer(true));
+$('no').addEventListener('click', () => window.pywebview.api.answer(false));
+document.addEventListener('keydown', e => {
+  if ($('ask').hidden) return;
+  if (e.key === 'Escape') window.pywebview.api.answer(false);
+  if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('no') ? $('yes') : $('no')).focus(); }
+});
+$('copy').addEventListener('click', () => copyText(logText()).then(ok => {
+  copyState = ok ? 'copied' : 'copy_failed'; render();
+  setTimeout(() => { copyState = ''; render(); }, 2000);
+}));
+
+async function loop() {
+  try {
+    const s = await window.pywebview.api.poll(cursor);
+    cursor = s.next;
+    s.log.forEach(addLine);
+    snap = s;
+    const failed = s.phase === 'error' && lastPhase !== 'error';
+    lastPhase = s.phase;
+    render();
+    if (failed) { setConsole(true); $('console').scrollIntoView({block: 'nearest'}); }
+    if (s.phase === 'ready') return;            /* дальше в этом окне откроется программа */
+  } catch (e) { console.error(e); }
+  setTimeout(loop, 150);
+}
+
+$('logo').innerHTML = ic('layers', 17);
+$('art').innerHTML = ic('layers', 28);
+render();
+(function connect() {
+  if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.poll === 'function') loop();
+  else setTimeout(connect, 50);
+})();
+</script>
+</body>
+</html>

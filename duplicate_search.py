@@ -434,16 +434,19 @@ def _merge_json_lists(values):
                 seen.add(marker); out.append(item)
     return json.dumps(out, ensure_ascii=False)
 
-def _merge_text_notes(values):
+_MERGED_NOTE_LABEL = {"ru": "[Из объединённого изображения #{}]", "en": "[From merged image #{}]", "zh": "[来自已合并图片 #{}]"}
+
+def _merge_text_notes(values, lang="ru"):
+    template = _MERGED_NOTE_LABEL.get(lang, _MERGED_NOTE_LABEL["ru"])
     out, seen = [], set()
     for label, value in values:
         value = str(value or "").strip()
         if value and value not in seen:
             seen.add(value)
-            out.append((f"[Из объединённого изображения #{label}]\n" if label else "") + value)
+            out.append((template.format(label) + "\n" if label else "") + value)
     return "\n\n".join(out)
 
-def merge_images(conn: sqlite3.Connection, lib: Path, keeper_id, duplicate_ids):
+def merge_images(conn: sqlite3.Connection, lib: Path, keeper_id, duplicate_ids, lang="ru"):
     """Merge DB metadata transactionally; preserve original files and source rows in archive."""
     lib = Path(lib).resolve()
     keeper, duplicates = _validate_merge(conn, lib, keeper_id, duplicate_ids)
@@ -511,7 +514,7 @@ def merge_images(conn: sqlite3.Connection, lib: Path, keeper_id, duplicate_ids):
                 fav = max(int(x.get("fav") or 0) for x in users)
                 rating = max(int(x.get("rating") or 0) for x in users)
                 tags_out = _merge_json_lists([x.get("tags") for x in users])
-                notes = _merge_text_notes([(x.get("image_id"), x.get("note")) for x in users])
+                notes = _merge_text_notes([(x.get("image_id"), x.get("note")) for x in users], lang)
                 conn.execute("INSERT OR REPLACE INTO user_meta(image_id,fav,rating,tags,note) VALUES(?,?,?,?,?)",
                              (keeper_id,fav,rating,tags_out,notes))
             # Transfer translations only where keeper has no translation; conflicting versions

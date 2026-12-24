@@ -23,6 +23,7 @@ async function renderDuplicates(reuseState = false){
     if(DUP.task)renderDuplicateTaskStatus();
     if(DUP.task?.status==='done')renderDuplicateGroups();
     else if(!DUP.task){const empty=$('#dup-results .dup-empty');if(empty)empty.textContent=t('dup_press_find');}
+    if(DUP.preview&&$('#dup-preview').innerHTML)renderDuplicatePreview();
     return;
   }
   view.innerHTML='<div class="page duplicates-page">'+
@@ -64,7 +65,7 @@ function renderDuplicateTaskStatus(){
  const statusLabel=t('dup_status_'+tsk.status)||tsk.status;
  el.innerHTML='<section class="card dup-task-card"><div class="dup-task-head"><b>'+dupEsc(t('dup_search_number',tsk.id))+' · '+dupEsc(statusLabel)+'</b><span class="muted">'+pct+'% · '+Number(tsk.checked||0)+' / '+Number(tsk.total||0)+'</span></div>'+ 
   '<progress max="100" value="'+pct+'" class="dup-progress"></progress><div class="muted dup-task-stage">'+dupEsc(duplicateStageLabel(tsk.stage))+'</div>'+
-  (tsk.error?'<p class="muted">'+dupEsc(tsk.error)+'</p>':'')+
+  (tsk.error?'<p class="muted">'+dupEsc(serverText(tsk.error))+'</p>':'')+
   (active&&tsk.can_cancel?'<button class="btn danger" data-act="dup-task-cancel">'+dupEsc(t('dup_cancel'))+'</button>':(active?'<span class="muted">'+dupEsc(t('dup_owned_elsewhere'))+'</span>':''))+
   (tsk.status==='interrupted'||tsk.status==='cancelled'||tsk.status==='error'?'<button class="btn" data-act="dup-resume">'+dupEsc(t('dup_retry'))+'</button>':'')+
   '</section>';
@@ -138,20 +139,28 @@ async function scanDuplicates(){
  }catch(e){if(target)target.innerHTML='<p class="muted">'+dupEsc(e.message)+'</p>';}
 }
 
+function duplicateFieldName(field){
+ const key='dup_field_'+field;
+ return I18N.en[key]?t(key):field;
+}
+function renderDuplicatePreview(){
+ const p=DUP.preview, m=p.will_merge;
+ $('#dup-preview').innerHTML='<section class="card dup-preview-card"><h3>'+dupEsc(t('dup_preview_title'))+'</h3>'+
+  '<p>'+dupEsc(t('dup_keeper_remains'))+' <b>#'+p.keeper.id+'</b> · '+dupEsc(p.keeper.book_title)+' · '+dupEsc(t('page'))+' '+p.keeper.page+'</p>'+
+  '<p>'+dupEsc(t('dup_will_merge'))+': '+DUP.duplicates.map(x=>'#'+x).join(', ')+'</p>'+
+  '<ul><li>'+dupEsc(t('dup_tags'))+': '+m.image_tags+'</li><li>'+dupEsc(t('dup_collections'))+': '+m.collection_links+'</li><li>'+dupEsc(t('dup_user_notes'))+': '+m.user_notes+'</li><li>'+dupEsc(t('dup_translations'))+': '+m.translations+'</li><li>'+dupEsc(t('dup_metadata_fields'))+': '+m.metadata_fields.length+'</li></ul>'+
+  (m.metadata_fields.length?'<p class="muted">'+dupEsc(t('dup_fields_to_fill'))+': '+m.metadata_fields.map(f=>dupEsc(duplicateFieldName(f))).join(', ')+'</p>':'')+
+  '<p class="muted">'+dupEsc(t('dup_archive_warning'))+'</p>'+
+  '<button class="btn danger" data-act="dup-merge">'+dupEsc(t('dup_confirm_merge'))+'</button> <button class="btn" data-act="dup-preview-cancel">'+dupEsc(t('cancel'))+'</button></section>';
+}
+
 async function previewDuplicateMerge(groupIndex){
  const selection=duplicateSelection(groupIndex);
  if(!selection.duplicates.length){toast(t('dup_select_member_error'),'err');return;}
  try{
   DUP.keeper=selection.keeper;DUP.duplicates=selection.duplicates;
   DUP.preview=await api('duplicates/preview','POST',{keeper_id:DUP.keeper,duplicate_ids:DUP.duplicates});
-  const p=DUP.preview, m=p.will_merge;
-  $('#dup-preview').innerHTML='<section class="card dup-preview-card"><h3>'+dupEsc(t('dup_preview_title'))+'</h3>'+
-   '<p>'+dupEsc(t('dup_keeper_remains'))+' <b>#'+p.keeper.id+'</b> · '+dupEsc(p.keeper.book_title)+' · '+dupEsc(t('page'))+' '+p.keeper.page+'</p>'+
-   '<p>'+dupEsc(t('dup_will_merge'))+': '+DUP.duplicates.map(x=>'#'+x).join(', ')+'</p>'+
-   '<ul><li>'+dupEsc(t('dup_tags'))+': '+m.image_tags+'</li><li>'+dupEsc(t('dup_collections'))+': '+m.collection_links+'</li><li>'+dupEsc(t('dup_user_notes'))+': '+m.user_notes+'</li><li>'+dupEsc(t('dup_translations'))+': '+m.translations+'</li><li>'+dupEsc(t('dup_metadata_fields'))+': '+m.metadata_fields.length+'</li></ul>'+
-   (m.metadata_fields.length?'<p class="muted">'+dupEsc(t('dup_fields_to_fill'))+': '+m.metadata_fields.map(dupEsc).join(', ')+'</p>':'')+
-   '<p class="muted">'+dupEsc(p.warning)+'</p>'+
-   '<button class="btn danger" data-act="dup-merge">'+dupEsc(t('dup_confirm_merge'))+'</button> <button class="btn" data-act="dup-preview-cancel">'+dupEsc(t('cancel'))+'</button></section>';
+  renderDuplicatePreview();
   $('#dup-preview').scrollIntoView({behavior:'smooth',block:'nearest'});
  }catch(e){toast(e.message,'err');}
 }

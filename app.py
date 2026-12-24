@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Prism Practice — приложение с окном: библиотека референсов из PDF-книг по рисованию.
 
-Запуск:  двойной щелчок по PrismPractice.bat   или   python app.py
+Запуск:  двойной щелчок по PrismPractice.exe (окно запуска, см. launcher.py), PrismPractice.bat   или   python app.py
 
 Приложение запускает локальный сервер (только 127.0.0.1) и открывает окно браузера Edge/Chrome в режиме приложения
 (без адресной строки). Если такого браузера нет — открывается обычная вкладка. Закрыть приложение можно кнопкой
@@ -24,6 +24,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 IDLE_EXIT_SECONDS = 240           # нет сигналов от окна и нет задач — выходим (окно закрыто)
+PARENT_ENV = "PRISM_PARENT_PID"   # PrismPractice.exe передаёт свой PID: сервер живёт не дольше окна
+SHUTDOWN_GRACE_SECONDS = 5        # столько даётся на обычное завершение, потом процесс гасится принудительно
 
 
 def switch_to_local_environment() -> None:
@@ -98,6 +100,33 @@ def already_running(port: int, lib: Path) -> bool:
         return False
 
 
+def wait_for_process(pid: int) -> None:
+    """Возвращается, когда процесс pid завершился — любым способом, в том числе из диспетчера задач."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel32.OpenProcess(0x00100000, False, pid)      # SYNCHRONIZE
+        if handle:
+            kernel32.WaitForSingleObject(handle, 0xFFFFFFFF)       # INFINITE
+            kernel32.CloseHandle(handle)
+        elif ctypes.get_last_error() != 87:                        # 87 — такого процесса уже нет
+            threading.Event().wait()                               # следить нельзя — не выходим наугад
+        return
+    while True:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return
+        except OSError:
+            pass
+        time.sleep(0.5)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Prism Practice — библиотека референсов (приложение с окном)")
     ap.add_argument("--library", default=str(HERE / "library"), help="папка библиотеки (по умолчанию library рядом с программой)")
@@ -159,7 +188,19 @@ def main(argv: list[str] | None = None) -> int:
                 threading.Thread(target=httpd.shutdown, daemon=True).start()
                 return
 
-    threading.Thread(target=watchdog, daemon=True, name="watchdog").start()
+    def watch_parent(pid: int) -> None:
+        wait_for_process(pid)
+        print("PrismPractice.exe закрыт — останавливаю сервер.")
+        force = threading.Timer(SHUTDOWN_GRACE_SECONDS, os._exit, (0,))   # импорт не должен удерживать процесс
+        force.daemon = True
+        force.start()
+        httpd.shutdown()
+
+    parent = os.environ.pop(PARENT_ENV, "")
+    if parent.isdigit():          # нами владеет окно запуска: живём, пока жив он, тишина — не повод выходить
+        threading.Thread(target=watch_parent, args=(int(parent),), daemon=True, name="parent").start()
+    else:
+        threading.Thread(target=watchdog, daemon=True, name="watchdog").start()
     try:
         while srv_thread.is_alive():
             time.sleep(0.4)                       # sleep, а не join: на Windows join не прерывается Ctrl+C

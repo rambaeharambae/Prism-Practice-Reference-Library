@@ -82,7 +82,7 @@ function uploadPdf(file, onProgress) {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/upload?name=' + encodeURIComponent(file.name));
     xhr.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
-    xhr.onload = () => { let d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) { /* ничего */ } xhr.status < 300 ? resolve(d.path) : reject(new Error(d.error || xhr.statusText)); };
+    xhr.onload = () => { let d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) { /* ничего */ } xhr.status < 300 ? resolve(d.path) : reject(new Error(serverText(d.error) || xhr.statusText)); };
     xhr.onerror = () => reject(new Error(t('upload_failed')));
     xhr.send(file);
   });
@@ -425,7 +425,7 @@ async function openSettings(tab0) {
       });
       if (!lmInfo) { try { lmInfo = await api('lm'); if (m._cur === i && $('#s_model', m.el)) fillModels(); } catch (e) { /* ничего */ } }
     } else if (i === 2) {
-      $('#s_fontb', m.el).addEventListener('click', async () => { const d = await post('pick-file', {kind: 'font'}); if (d.path) $('#s_font', m.el).value = d.path; else if (d.error) toast(d.error, 'err'); });
+      $('#s_fontb', m.el).addEventListener('click', async () => { const d = await post('pick-file', {kind: 'font'}); if (d.path) $('#s_font', m.el).value = d.path; else if (d.error) toast(serverText(d.error), 'err'); });
       try { sys = sys || await api('system'); } catch (e) { /* ничего */ }
       if (sys && m._cur === i && $('#s_ocrstat', m.el)) $('#s_ocrstat', m.el).innerHTML = ocrStatusHtml(sys);
       $('#s_ocrcheck', m.el).addEventListener('click', async e => {
@@ -496,8 +496,8 @@ async function openSettings(tab0) {
 function lmErrorText(info) {
   const code = info.error_code || '';
   if (code === 'unavailable') return t('lm_unavailable', info.url || 'http://localhost:1234/v1');
-  if (code === 'service_error') return t('lm_service_error', info.error_detail || '');
-  return t('lm_unknown_error', info.error_detail || info.error || '');
+  if (code === 'service_error') return t('lm_service_error', serverText(info.error_detail));
+  return t('lm_unknown_error', serverText(info.error_detail || info.error));
 }
 function ocrStatusText(engine, value) {
   const msg = String(value || '');

@@ -595,6 +595,16 @@ def translate_error(text: str, lang: str) -> str:
     # Messages raised by the application itself: translate the human-readable
     # framing, while preserving provider payloads, identifiers, paths and codes.
     wrapped = [
+        (r"Отчёт (обновлён|готов): (.*)",
+         lambda m: f"Report {'updated' if m[1] == 'обновлён' else 'ready'}: {m[2]}",
+         lambda m: f"报告{'已更新' if m[1] == 'обновлён' else '已生成'}：{m[2]}"),
+        (r"--pages: формат «5» или «1-60»", lambda m: "--pages: use the format “5” or “1-60”",
+         lambda m: "--pages：格式应为“5”或“1-60”"),
+        (r"--pages: в книге (\d+) страниц", lambda m: f"--pages: the book has {m[1]} pages",
+         lambda m: f"--pages：本书共 {m[1]} 页"),
+        (r"Файл не найден: (.*)", lambda m: f"File not found: {m[1]}", lambda m: f"找不到文件：{m[1]}"),
+        (r"В библиотеке нет книги с номером (\d+)\.", lambda m: f"There is no book number {m[1]} in the library.",
+         lambda m: f"资料库中没有编号为 {m[1]} 的书籍。"),
         (r"Не удалось разобрать JSON из ответа модели: (.*)",
          lambda m: f"Could not parse JSON from the model response: {m[1]}",
          lambda m: f"无法解析模型响应中的 JSON：{m[1]}"),
@@ -665,6 +675,8 @@ def translate_error(text: str, lang: str) -> str:
     if m:
         human = m[1]
         known = {
+            "укажите PDF-файл или --book-id / --report / --apply-corrections / --notes / --chapter / --translate / --fill-expressions / --fill-book-notes":
+                ("specify a PDF file or one of the supported task options", "请指定 PDF 文件或有效的任务选项"),
             "--workers должно быть не меньше 1": ("--workers must be at least 1", "--workers 必须至少为 1"),
             "укажите PDF-файл или --book-id / --report / --apply-corrections / --notes / --chapter / --translate / --fill-expressions":
                 ("specify a PDF file or one of the supported task options", "请指定 PDF 文件或有效的任务选项"),

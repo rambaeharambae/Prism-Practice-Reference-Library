@@ -148,7 +148,7 @@ async function loadPractice() {
       p.monitor = p.active.session.monitor || {};
       if (oldSessionId !== p.active.session.id || !p.timer) startPracticeTicker();
     } else stopPracticeTicker();
-  } catch (e) { toast(e.message, 'err'); }
+  } catch (e) { toast(practiceErrorText(e.message), 'err'); }
 }
 
 function renderPracticeView() {
@@ -356,7 +356,7 @@ async function finishPractice(completed) {
   const p=practiceState(); if(!p.active || p.finishing)return;
   p.finishing=true; stopPracticeTicker();
   try{const task=p.active.task;const elapsed=Math.max(0,Math.floor((Date.now()-p.clockStarted)/1000));const round=Math.min(task.rounds,Math.floor(elapsed/task.duration_sec)+1);await post('practice/sessions/'+p.active.session.id+'/heartbeat',{current_round:round,elapsed_seconds:elapsed});await post('practice/sessions/'+p.active.session.id+'/finish',{completed:!!completed});}
-  catch(e){toast(e.message,'err');p.finishing=false;startPracticeTicker();return;}
+  catch(e){toast(practiceErrorText(e.message),'err');p.finishing=false;startPracticeTicker();return;}
   p.active=null;p.finishing=false;p.lastRound=0;
   await loadPractice();if(S.tab==='practice')renderPracticeView();
   toast(completed?pt('task_done'):pt('task_cancelled'));

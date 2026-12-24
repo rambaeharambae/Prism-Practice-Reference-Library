@@ -354,13 +354,13 @@ class ReferenceBoardApiTests(unittest.TestCase):
             for key in keys:
                 self.assertRegex(i18n, rf"Object\.assign\(I18N\.{locale},\s*\{{[\s\S]*?\b{key}\s*:")
 
-    def test_library_reference_drag_is_not_misrouted_to_pdf_import(self):
-        boot = (ROOT / "ui" / "boot.js").read_text(encoding="utf-8")
+    def test_library_reference_drag_does_not_depend_on_system_drag_and_drop(self):
+        app = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
         board = (ROOT / "ui" / "reference_board.js").read_text(encoding="utf-8")
-        self.assertIn("!isReferenceBoardDrag(e)", boot)
-        self.assertIn("if (isReferenceBoardDrag(e)) return", boot)
-        self.assertIn("e.stopPropagation();", board[board.index("document.addEventListener('drop'"):])
-        self.assertIn("RB_DRAG_TYPE = 'application/x-prism-image-ids'", board)
+        for event in ("pointerdown", "pointermove", "pointerup", "pointercancel"):
+            self.assertIn(f"document.addEventListener('{event}'", board)
+        self.assertNotIn("dataTransfer", board)
+        self.assertNotIn('draggable="true"', app)
 
     def test_reference_board_zoom_limit_is_800_percent(self):
         board = (ROOT / "ui" / "reference_board.js").read_text(encoding="utf-8")
@@ -437,10 +437,10 @@ class ReferenceBoardUiRegressionTests(unittest.TestCase):
 
     def test_library_drag_zone_refreshes_translations_for_current_locale(self):
         js = (ROOT / "ui" / "reference_board.js").read_text(encoding="utf-8")
-        dragstart = js.split("document.addEventListener('dragstart'", 1)[1].split("document.addEventListener('dragend'", 1)[0]
-        self.assertIn("zone.innerHTML =", dragstart)
-        self.assertIn("t('rb_drop_title')", dragstart)
-        self.assertIn("t('rb_drop_hint')", dragstart)
+        show = js.split("function rbShowDropzone()", 1)[1].split("function ", 1)[0]
+        self.assertIn("zone.innerHTML =", show)
+        self.assertIn("t('rb_drop_title')", show)
+        self.assertIn("t('rb_drop_hint')", show)
         i18n = (ROOT / "ui" / "i18n.js").read_text(encoding="utf-8")
         for key in ("rb_drop_title", "rb_drop_hint"):
             with self.subTest(key=key):

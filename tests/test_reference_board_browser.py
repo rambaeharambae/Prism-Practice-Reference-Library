@@ -166,6 +166,86 @@ class BoardUiTests(_Browser):
         self.page.mouse.up()
         expect(self.page.locator(".rb-image-item")).to_have_count(1)
 
+    # --- перетаскивание из библиотеки не должно оставлять зону на экране, чем бы жест ни кончился
+    def start_drag(self, x=1260, y=400):
+        self.open()
+        self.page.locator('.tile[data-id="1"]').hover()
+        self.page.mouse.down()
+        self.page.mouse.move(x, y, steps=5)
+        expect(self.page.locator("#rb-dropzone.show")).to_be_visible()
+        expect(self.page.locator("#rb-ghost")).to_be_visible()
+
+    def assert_drag_is_over(self, added=0):
+        expect(self.page.locator("#rb-dropzone.show")).to_have_count(0)
+        expect(self.page.locator("#rb-ghost")).to_have_count(0)
+        expect(self.page.locator("body.rb-dragging")).to_have_count(0)
+        self.page.wait_for_timeout(200)
+        self.assertEqual(len(self.rows()), added)
+
+    def test_dragTile_releasedOutsideZone_nothingAddedAndSelectionKept(self):
+        self.start_drag()
+        expect(self.page.locator("#rb-dropzone.hot")).to_have_count(1)
+        self.page.mouse.move(600, 500, steps=3)
+        expect(self.page.locator("#rb-dropzone.hot")).to_have_count(0)
+        self.page.mouse.up()
+        self.assert_drag_is_over()
+        expect(self.page.locator('.tile.sel[data-id="1"]')).to_have_count(1)
+
+    def test_dragTile_escape_cancels(self):
+        self.start_drag()
+        self.page.keyboard.press("Escape")
+        self.assert_drag_is_over()
+        self.page.mouse.move(1265, 410)
+        self.page.mouse.up()                                  # отпустили над бывшей зоной
+        self.assert_drag_is_over()
+
+    def test_dragTile_windowLosesFocus_zoneDoesNotStick(self):
+        self.start_drag()
+        self.page.evaluate("() => window.dispatchEvent(new Event('blur'))")
+        self.assert_drag_is_over()
+
+    def test_dragTile_pointerCancelled_zoneDoesNotStick(self):
+        self.start_drag()
+        self.page.evaluate("() => document.dispatchEvent(new PointerEvent('pointercancel', {bubbles: true}))")
+        self.assert_drag_is_over()
+
+    def test_dragTile_releaseNeverDelivered_nextMoveEndsTheDrag(self):
+        self.start_drag()
+        self.page.evaluate("""() => document.dispatchEvent(new PointerEvent('pointermove',
+            {bubbles: true, buttons: 0, pointerId: rbTileDrag.pointer, clientX: 700, clientY: 300}))""")
+        self.assert_drag_is_over()
+
+    def test_dragTile_gridRerenderedDuringDrag_stillAdds(self):
+        self.start_drag(x=700)
+        self.page.evaluate("async () => { await loadLibrary(); await afterReload(); }")   # так бывает во время импорта
+        self.page.mouse.move(1260, 400, steps=3)
+        self.page.mouse.up()
+        expect(self.page.locator(".rb-image-item")).to_have_count(1)
+        self.assert_drag_is_over(added=1)
+
+    def test_clickWithTinyJitter_selectsWithoutShowingZone(self):
+        self.open()
+        box = self.page.locator('.tile[data-id="2"]').bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        self.page.mouse.move(x, y)
+        self.page.mouse.down()
+        self.page.mouse.move(x + 3, y + 2)
+        expect(self.page.locator("#rb-dropzone.show")).to_have_count(0)
+        self.page.mouse.up()
+        expect(self.page.locator('.tile.sel[data-id="2"]')).to_have_count(1)
+
+    def test_tileImage_neverStartsSystemDrag_andStaleFileVeilIsDismissable(self):
+        self.open()
+        prevented = self.page.evaluate("""() => { const e = new DragEvent('dragstart', {bubbles: true, cancelable: true});
+            document.querySelector('.tile img').dispatchEvent(e); return e.defaultPrevented; }""")
+        self.assertTrue(prevented)
+        self.page.evaluate("() => document.querySelector('#dropveil').classList.add('on')")   # dragleave не пришёл
+        self.page.keyboard.press("Escape")
+        expect(self.page.locator("#dropveil.on")).to_have_count(0)
+        self.page.evaluate("() => document.querySelector('#dropveil').classList.add('on')")
+        self.page.mouse.click(400, 300)
+        expect(self.page.locator("#dropveil.on")).to_have_count(0)
+
     def test_noteTyping_thenReload_textIsPersisted(self):
         self.open_board()
         self.page.click("#rb-root .rb-toolbar [data-rb=note]")
