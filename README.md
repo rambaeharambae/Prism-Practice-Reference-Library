@@ -284,8 +284,6 @@ Before opening a new issue, please check the existing ones to avoid duplicates.
 Please remove personal information, private file paths, API keys, and private document contents from logs and screenshots before sharing them.
 By contributing, you agree that your contributions may be distributed under the project's [MIT License](LICENSE).
 
-Co-Authored-By: Claude <noreply@anthropic.com>
-
 ## License
 
 Prism Practice is distributed under the **MIT License**. See [`LICENSE`](LICENSE) for the full license text.
