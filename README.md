@@ -284,7 +284,7 @@ Before opening a new issue, please check the existing ones to avoid duplicates.
 Please remove personal information, private file paths, API keys, and private document contents from logs and screenshots before sharing them.
 By contributing, you agree that your contributions may be distributed under the project's [MIT License](LICENSE).
 
-Thanks in advance, I'll try to keep up with the project on my own (exploiting free usage of Claude Code and ChatGPT) and provide new functionality over a time.
+Co-Authored-By: Claude <noreply@anthropic.com>
 
 ## License
 
