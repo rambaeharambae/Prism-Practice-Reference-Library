@@ -228,3 +228,4 @@ Product-owner decisions:
 | Warning at the 500-image limit | Required | CH-01 |
 | Update check at startup by default | Keep enabled | No change |
 | zh threshold tooltip | Old QA version wording is correct | Already implemented (C-4) |
+
