@@ -350,5 +350,3 @@ All 10 questions from the previous report version have been resolved.
 | 10 | Cancel annotation (BUG-33) | Save received results | On cancellation, `iter_done` first yields completed results and then stops; annotation, completion, and translation loops save them without interruption. The test fails without this change (verified) |
 
 There are no new questions for the owner.
-
----
