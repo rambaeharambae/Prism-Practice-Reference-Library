@@ -34,7 +34,7 @@ import practice as practice_mod
 import update_checker
 from lmstudio_client import LMStudio, LMStudioError, LMStudioUnavailable
 
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 DEFAULTS = {
     "lm_url": "http://localhost:1234/v1", "model": "", "embed_model": "", "workers": 2, "level": "medium",
     "text_lang": "ru", "ui_lang": "en", "theme": "dark", "ocr": "auto", "ocr_lang": "en", "font": "",
@@ -725,7 +725,10 @@ class Handler(BaseHTTPRequestHandler):
 
         if head == "ping":
             app.last_ping, app.pinged = time.time(), True
-            return self._json({"ok": True, "busy": app.jobs.busy()})
+            state = {"ok": True, "busy": app.jobs.busy()}
+            if "activity" in q:                  # окно .exe перед закрытием: без выгрузки всей практики
+                state["practice"] = app.practice_busy()
+            return self._json(state)
         if head == "bootstrap" and method == "GET":
             from imagestats import HUE_NAMES, LIGHT_NAMES, TEMP_NAMES
             return self._json({"version": VERSION, "settings": app.settings, "taxonomy": tx.taxonomy_for_js(),

@@ -562,9 +562,12 @@ class FakeWebview:
             self.append(handler)
             return self
 
+        def wait(self, timeout=None):
+            return True
+
     class Window:
         def __init__(self, kw):
-            self.kw, self.scripts, self.destroyed = kw, [], False
+            self.kw, self.scripts, self.destroyed, self.hidden = kw, [], False, False
             self.events = type("E", (), {})()
             self.events.loaded, self.events.closed = FakeWebview.Events(), FakeWebview.Events()
             self.events.closing = FakeWebview.Events()
@@ -575,6 +578,9 @@ class FakeWebview:
 
         def evaluate_js(self, script):
             self.scripts.append(script)
+
+        def hide(self):
+            self.hidden = True
 
         def destroy(self):
             self.destroyed = True
@@ -619,7 +625,10 @@ class ExeFlowTests(Base):
                 test.assertFalse(core.server_gone(window.url))
                 test.assertTrue(window.kw["js_api"].open_page(window.url + "files/book.pdf"))  # открыли читалку
                 reader = self.windows[1]
+                test.assertTrue(wait_for(lambda: reader.url), "читалка не получила адрес")
+                test.assertIn("<body", reader.kw["html"])           # сначала пустая страница, потом книга
                 test.assertNotIn(False, [handler() for handler in window.events.closing])
+                test.assertTrue(window.hidden and reader.hidden, "окна не пропали сразу")
                 for handler in window.events.closed:                 # пользователь закрыл главное окно
                     handler()
                 seen["reader_closed"] = reader.destroyed
@@ -694,6 +703,7 @@ class WindowSetupTests(Base):
         window = fake.windows[0]
         self.assertIn("Prism Practice", window.kw["html"])
         self.assertTrue(window.kw["text_select"] and window.kw["zoomable"])
+        self.assertLessEqual(window.kw["min_size"], (500, 400))     # узкие раскладки программы достижимы, как в Edge
         self.assertFalse(fake.started["private_mode"])              # настройки панелей сохраняются
         self.assertTrue(fake.settings["ALLOW_DOWNLOADS"])
         for handler in window.events.loaded:

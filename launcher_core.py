@@ -194,9 +194,19 @@ class FileLock:
 
 
 # --------------------------------------------------------------------------- связь с сервером программы
+_opener: urllib.request.OpenerDirector | None = None
+
+
 def _open(request, timeout: float):
-    """Запросы к 127.0.0.1 — всегда мимо системного прокси."""
-    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=timeout)
+    """Запросы к 127.0.0.1 — всегда мимо системного прокси.
+
+    Объект один на всё время работы: в Python 3.12+ каждый новый заново читает системные сертификаты,
+    и на Windows это заметно задерживало, в частности, закрытие окна.
+    """
+    global _opener
+    if _opener is None:
+        _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    return _opener.open(request, timeout=timeout)
 
 
 def is_our_server(url: str, library: Path) -> bool:
@@ -238,13 +248,14 @@ def server_activity(url: str) -> dict | None:
 
     try:
         headers = _session(url)
-        jobs = bool(get("api/ping").get("busy"))
+        state = get("api/ping?activity=1")
     except Exception:                                      # noqa: BLE001
         return None
-    practice = False
-    with contextlib.suppress(Exception):
-        practice = bool(get("api/practice").get("active"))
-    return {"jobs": jobs, "practice": practice}
+    practice = state.get("practice")
+    if practice is None:                                   # сервер прошлой версии: практику спрашиваем отдельно
+        with contextlib.suppress(Exception):
+            practice = get("api/practice").get("active")
+    return {"jobs": bool(state.get("busy")), "practice": bool(practice)}
 
 
 def request_quit(url: str) -> bool:
@@ -357,6 +368,10 @@ class Launcher:
                 self._thread.join(10)
         self.stop_server()                                 # мог успеть запуститься, пока мы останавливали
 
+    def server_exited(self) -> bool:
+        """Наш процесс сервера уже завершился. Для сервера, оставшегося от прошлого запуска, всегда False."""
+        return self._server_proc is not None and self._server_proc.poll() is not None
+
     def stop_server(self) -> None:
         """Сначала просим сервер выйти, как по кнопке «Выход»; не послушался — завершаем принудительно.
 
@@ -369,15 +384,19 @@ class Launcher:
                 kill_tree(proc)
             return
         self.note("log_stopping")
-        request_quit(url)
-        if proc:
-            try:
-                proc.wait(QUIT_TIMEOUT)
-            except subprocess.TimeoutExpired:
-                with contextlib.suppress(OSError, subprocess.SubprocessError):
-                    proc.kill()
-                    proc.wait(5)
-        if wait_gone(url, QUIT_TIMEOUT):
+        exited = self.server_exited()                      # уже вышел, например по кнопке «Выход»
+        if not exited:
+            request_quit(url)
+            if proc:
+                try:
+                    proc.wait(QUIT_TIMEOUT)
+                    exited = True
+                except subprocess.TimeoutExpired:
+                    with contextlib.suppress(OSError, subprocess.SubprocessError):
+                        proc.kill()
+                        proc.wait(5)
+        # Свой процесс вышел сам — порт не проверяем: на Windows отказ в соединении идёт около двух секунд.
+        if exited or wait_gone(url, QUIT_TIMEOUT):
             self.note("log_stopped")
         else:
             self.note("log_not_stopped", url)

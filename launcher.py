@@ -18,11 +18,15 @@ import threading
 import time
 from pathlib import Path
 
+import launcher_browser as browser
 import launcher_core as core
 
 TITLE = "Prism Practice"
 CLOSING_WAIT = 25            # столько ждём, пока прошлый экземпляр без окна договорит с сервером
 EXIT_GRACE = 10              # после этого процесс гасится, даже если что-то внутри не отпускает его
+MIN_SIZE = (500, 400)        # как у окна Edge: уже этого программа сама перестраивается под узкое окно
+# Пустая первая страница читалки: пока она на экране, окно настраивается (см. launcher_browser.py).
+BLANK_PAGE = '<!doctype html><meta charset="utf-8"><title>Prism Practice</title><body style="background:{}">'
 
 # pywebview отдаёт ссылки target="_blank" обычному браузеру, а у того нет cookie программы — читалка и PDF
 # ответили бы 403. Свои ссылки поэтому открываем вторым окном; внешние по-прежнему уходят в браузер.
@@ -144,7 +148,8 @@ def claim_window(root: Path, say) -> tuple[bool, core.FileLock | None]:
 
 def may_close(launcher: core.Launcher) -> bool:
     """False отменяет закрытие окна. Спрашиваем, только если закрытие что-то прервёт."""
-    activity = core.server_activity(launcher.url) if launcher.url else None
+    ask_server = launcher.url and not launcher.server_exited()     # после «Выхода» спрашивать уже некого
+    activity = core.server_activity(launcher.url) if ask_server else None
     key = "" if not activity else "close_jobs" if activity["jobs"] else "close_practice" if activity["practice"] else ""
     if not key:
         return True
@@ -162,16 +167,22 @@ def window_size() -> tuple[int, int]:
     return 1280, 820
 
 
-def hand_over(window, url: str, closed: threading.Event, extra: list) -> None:
+def hand_over(window, url: str, closed: threading.Event, extra: list,
+              exited=lambda: False, prepare=lambda: None) -> None:
     """Открывает программу в этом же окне и закрывает его, когда сервер остановлен («Выход»)."""
     time.sleep(0.7)                                        # чтобы было видно «100%»
     if closed.is_set():
         return
+    prepare()                                              # до перехода: иначе настройки окна не подействуют
     window.load_url(url)
-    misses = 0
-    while not closed.wait(1.5):
+    misses = ticks = 0
+    while not closed.wait(0.5):
+        ticks += 1
+        stopped = exited()
+        if not stopped and ticks % 3:                      # живой сервер проверяем раз в 1,5 секунды
+            continue
         misses = misses + 1 if core.server_gone(url) else 0
-        if misses >= 2:
+        if misses >= (1 if stopped else 2):
             for other in [*extra, window]:                 # вместе с открытыми читалками
                 with contextlib.suppress(Exception):       # окно могли уже закрыть
                     other.destroy()
@@ -206,17 +217,30 @@ def main(argv: list[str] | None = None) -> int:
     webview.settings["ALLOW_DOWNLOADS"] = True              # иначе не сохранить PDF из встроенного просмотрщика
     width, height = window_size()
     extra: list = []                                       # окна читалок и PDF
+    background = "#f3f4f7" if launcher.theme == "light" else "#1a1b1e"
+    zoom_file = launcher.library / browser.ZOOM_FILE
 
     def create(**content):
         window = webview.create_window(
-            TITLE, js_api=api, width=width, height=height, min_size=(860, 600),
-            background_color="#f3f4f7" if launcher.theme == "light" else "#1a1b1e",
+            TITLE, js_api=api, width=width, height=height, min_size=MIN_SIZE, background_color=background,
             text_select=True, zoomable=True, **content)    # по умолчанию pywebview запрещает и то и другое
+        edge = browser.EdgeBehaviour(window, zoom_file, launcher.log)
+        window.events.loaded += edge.apply
         window.events.loaded += lambda: window.evaluate_js(LINKS_JS)
-        return window
+        return window, edge
 
-    api = Api(launcher, lambda url: extra.append(create(url=url)))
-    window = create(html=core.build_page(launcher))
+    def open_reader(url: str) -> None:
+        reader, edge = create(html=BLANK_PAGE.format(background))
+        extra.append(reader)
+
+        def show() -> None:
+            edge.apply_when_loaded()
+            reader.load_url(url)
+
+        threading.Thread(target=show, daemon=True).start()
+
+    api = Api(launcher, open_reader)
+    window, edge = create(html=core.build_page(launcher))
     closed = threading.Event()
 
     def on_closed() -> None:
@@ -225,10 +249,19 @@ def main(argv: list[str] | None = None) -> int:
             with contextlib.suppress(Exception):
                 other.destroy()
 
-    window.events.closing += lambda: may_close(launcher)
+    def on_closing() -> bool:
+        if not may_close(launcher):
+            return False
+        for item in [*extra, window]:                      # окно пропадает сразу, сервер выходит уже без него
+            with contextlib.suppress(Exception):
+                item.hide()
+        return True
+
+    window.events.closing += on_closing
     window.events.closed += on_closed
     launcher.on_ready = lambda url: threading.Thread(
-        target=hand_over, args=(window, url, closed, extra), daemon=True).start()
+        target=hand_over, args=(window, url, closed, extra, launcher.server_exited, edge.apply_when_loaded),
+        daemon=True).start()
 
     def started() -> None:
         if os.name == "nt" and getattr(webview, "renderer", "") == "mshtml":      # нет WebView2
