@@ -43,8 +43,6 @@ Your library stays on your computer. No cloud AI API is needed, and you can impo
 - **View:** masonry or grid layout, adjustable thumbnail size, light and dark themes.
 
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/f4ecfc06-6374-4889-b5c8-da73ca95b034" />
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/4c33dcfa-6ee8-4baf-8683-6dcf5deed45d" />
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/47c2b24e-66a0-4a7d-9910-25fde91b8e21" />
 
 ### 🧲 Reference board
 
@@ -62,6 +60,8 @@ Your library stays on your computer. No cloud AI API is needed, and you can impo
 | `Delete` | Remove from the board |
 | `Ctrl+Z` | Undo removal |
 
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/4c33dcfa-6ee8-4baf-8683-6dcf5deed45d" />
+
 ### 🔁 Similar images and smart merge
 
 - Background search for near-identical images using 64-bit visual fingerprints, with an adjustable threshold.
@@ -69,6 +69,8 @@ Your library stays on your computer. No cloud AI API is needed, and you can impo
 - Tags, collections, notes, translations, board placements and missing fields move to the image you keep.
 - Files and full records of the merged duplicates are saved in `library/duplicate_archive/` for manual recovery.
 - Merging works within one book; matches across books are shown for preview only.
+
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/47c2b24e-66a0-4a7d-9910-25fde91b8e21" />
 
 ### 🧠 AI analysis and study notes
 
