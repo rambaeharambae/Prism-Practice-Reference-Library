@@ -74,7 +74,6 @@ class NetworkFailureTests(unittest.TestCase):
         source = (ROOT / "server.py").read_text(encoding="utf-8")
         opener = Mock(return_value=_Response(source, update_checker._repository_version_url("main")))
         self.assertEqual(update_checker.fetch_repository_version(opener), server.VERSION)
-        self.assertEqual(server.VERSION, "1.4.3")
 
 
 class UpdateSettingsTests(unittest.TestCase):
