@@ -43,8 +43,6 @@
 - **Вид:** «мозаика» или сетка, размер миниатюр, светлая и тёмная темы.
 
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/f4ecfc06-6374-4889-b5c8-da73ca95b034" />
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/4c33dcfa-6ee8-4baf-8683-6dcf5deed45d" />
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/47c2b24e-66a0-4a7d-9910-25fde91b8e21" />
 
 ### 🧲 Доска референсов
 
@@ -62,6 +60,8 @@
 | `Delete` | Убрать с доски |
 | `Ctrl+Z` | Отменить удаление |
 
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/4c33dcfa-6ee8-4baf-8683-6dcf5deed45d" />
+
 ### 🔁 Похожие изображения и умное объединение
 
 - Фоновый поиск почти одинаковых картинок по 64-битным визуальным отпечаткам с настраиваемым порогом.
@@ -69,6 +69,8 @@
 - Теги, подборки, заметки, переводы, позиции на досках и недостающие поля переходят к оставшейся картинке.
 - Файлы и полные записи объединённых дублей сохраняются в `library/duplicate_archive/` для ручного восстановления.
 - Объединять можно только внутри одной книги; совпадения между книгами показываются для просмотра.
+
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/47c2b24e-66a0-4a7d-9910-25fde91b8e21" />
 
 ### 🧠 AI-анализ и конспекты
 
