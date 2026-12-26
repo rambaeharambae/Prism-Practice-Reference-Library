@@ -43,8 +43,6 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - **显示：** 瀑布流或网格布局、缩略图大小可调、深色/浅色主题。
 
 <img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/f4ecfc06-6374-4889-b5c8-da73ca95b034" />
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/4c33dcfa-6ee8-4baf-8683-6dcf5deed45d" />
-<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/47c2b24e-66a0-4a7d-9910-25fde91b8e21" />
 
 ### 🧲 参考图板
 
@@ -62,6 +60,8 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 | `Delete` | 从图板移除 |
 | `Ctrl+Z` | 撤销删除 |
 
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/4c33dcfa-6ee8-4baf-8683-6dcf5deed45d" />
+
 ### 🔁 相似图片和智能合并
 
 - 用 64 位图像指纹在后台查找几乎一样的图片，阈值可以调节。
@@ -69,6 +69,8 @@ Prism Practice 是一个给画画的人用的桌面工具，适合插画师、�
 - 标签、收藏集、笔记、译文、图板上的位置和原图缺少的字段会转到保留的图片上。
 - 被合并的重复图片文件和完整记录保存在 `library/duplicate_archive/`，需要时可以手动找回。
 - 只能在同一本书内合并；不同书之间的相似结果仅供查看。
+
+<img width="1552" height="1330" alt="image" src="https://github.com/user-attachments/assets/47c2b24e-66a0-4a7d-9910-25fde91b8e21" />
 
 ### 🧠 AI 分析和学习笔记
 
